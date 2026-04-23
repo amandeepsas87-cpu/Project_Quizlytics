@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quizlytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ===== THEME VARIABLES ===== */
+:root[data-theme="dark"]{
+  --bg:#020408;--bg2:#060d14;--card:#0a1520;--card2:#0f1e2e;
+  --border:#1a3a5c;--accent:#00d4ff;--accent2:#ff6b35;--accent3:#7c3aed;
+  --green:#00ff9d;--red:#ff3366;--yellow:#ffd700;
+  --text:#e0f0ff;--muted:#5a7a9a;
+  --glow:0 0 20px rgba(0,212,255,0.4);
+  --grid-color:rgba(0,212,255,0.03);
+  --radial1:rgba(0,212,255,0.05);--radial2:rgba(124,58,237,0.07);--radial3:rgba(255,107,53,0.05);
+  --header-bg:rgba(2,4,8,0.93);
+  --theme-icon:"☀";
+}
+:root[data-theme="light"]{
+  --bg:#f0f4f8;--bg2:#e2eaf3;--card:#ffffff;--card2:#f7fafd;
+  --border:#c5d8ec;--accent:#0077aa;--accent2:#d44000;--accent3:#5a20b0;
+  --green:#007a3d;--red:#c0001f;--yellow:#a07000;
+  --text:#0d1f2e;--muted:#5a7a9a;
+  --glow:0 0 20px rgba(0,119,170,0.2);
+  --grid-color:rgba(0,119,170,0.04);
+  --radial1:rgba(0,119,170,0.04);--radial2:rgba(90,32,176,0.04);--radial3:rgba(212,64,0,0.04);
+  --header-bg:rgba(240,244,248,0.96);
+  --theme-icon:"☽";
+}
+*{margin:0;padding:0;box-sizing:border-box;transition:background-color 0.3s,border-color 0.3s,color 0.2s}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--grid-color) 1px,transparent 1px),linear-gradient(90deg,var(--grid-color) 1px,transparent 1px);background-size:50px 50px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 50%,var(--radial1) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,var(--radial2) 0%,transparent 50%),radial-gradient(ellipse at 60% 80%,var(--radial3) 0%,transparent 50%);pointer-events:none;z-index:0}
+.container{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--border);background:var(--header-bg);backdrop-filter:blur(20px);position:sticky;top:0;z-index:100;padding:13px 0}
+.header-inner{display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'Orbitron',monospace;font-size:1.5rem;font-weight:900;letter-spacing:2px}
+.logo .logo-q{background:linear-gradient(135deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo .logo-rest{background:linear-gradient(135deg,var(--accent2),var(--yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-right{display:flex;gap:10px;align-items:center}
+.badge{font-family:'Space Mono',monospace;font-size:0.58rem;padding:3px 9px;border-radius:20px;border:1px solid;letter-spacing:1px;text-transform:uppercase}
+.badge-live{border-color:var(--green);color:var(--green);animation:pulse-b 2s infinite}
+.badge-v{border-color:var(--accent2);color:var(--accent2)}
+/* Theme toggle button */
+.theme-toggle{font-family:'Space Mono',monospace;font-size:0.7rem;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;transition:all 0.3s;letter-spacing:1px;display:flex;align-items:center;gap:6px}
+.theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
+/* Shared leaderboard status */
+.sync-status{font-family:'Space Mono',monospace;font-size:0.52rem;padding:3px 8px;border-radius:8px;border:1px solid;letter-spacing:0.5px;display:flex;align-items:center;gap:5px}
+.sync-ok{border-color:rgba(0,255,157,0.4);color:var(--green);background:rgba(0,255,157,0.07)}
+.sync-err{border-color:rgba(255,51,102,0.4);color:var(--red);background:rgba(255,51,102,0.07)}
+.sync-loading{border-color:rgba(255,215,0,0.4);color:var(--yellow);background:rgba(255,215,0,0.07);animation:pulse-b 1.5s infinite}
+@keyframes pulse-b{0%,100%{opacity:1}50%{opacity:0.45}}
+#cheat-overlay{position:fixed;inset:0;background:rgba(2,4,8,0.97);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:20px}
+#cheat-overlay.show{display:flex}
+.cheat-big{font-family:'Orbitron',monospace;font-size:clamp(3rem,10vw,7rem);font-weight:900;color:var(--red);text-shadow:0 0 40px rgba(255,51,102,0.8);animation:flicker 0.8s infinite alternate}
+@keyframes flicker{from{opacity:1}to{opacity:0.6}}
+.cheat-title{font-family:'Orbitron',monospace;font-size:clamp(1rem,3vw,1.8rem);font-weight:900;color:var(--red);letter-spacing:3px;text-transform:uppercase}
+.cheat-msg{color:var(--muted);font-size:1rem;max-width:420px;line-height:1.7}
+.cheat-count{font-family:'Space Mono',monospace;font-size:0.8rem;color:var(--yellow);padding:8px 18px;border:1px solid rgba(255,215,0,0.3);border-radius:8px;background:rgba(255,215,0,0.07)}
+.btn-resume{font-family:'Orbitron',monospace;font-size:0.8rem;font-weight:700;letter-spacing:2px;padding:14px 36px;background:linear-gradient(135deg,var(--accent),var(--accent3));color:var(--bg);border:none;border-radius:10px;cursor:pointer;margin-top:6px;text-transform:uppercase;transition:transform 0.2s;box-shadow:0 0 30px rgba(0,212,255,0.4)}
+.btn-resume:hover{transform:translateY(-2px)}
+#lb-modal{position:fixed;inset:0;background:rgba(2,4,8,0.92);z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
+#lb-modal.show{display:flex}
+.lb-modal-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px 30px;max-width:620px;width:100%;position:relative;animation:fadeIn 0.3s ease;max-height:88vh;overflow-y:auto}
+.lb-modal-close{position:absolute;top:14px;right:16px;background:transparent;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;line-height:1;transition:color 0.2s}
+.lb-modal-close:hover{color:var(--red)}
+.lb-modal-title{font-family:'Orbitron',monospace;font-size:0.9rem;font-weight:900;margin-bottom:12px;color:var(--accent)}
+.modal-tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.modal-tab{font-family:'Space Mono',monospace;font-size:0.56rem;letter-spacing:1px;padding:5px 12px;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:6px;cursor:pointer;transition:all 0.2s;text-transform:uppercase}
+.modal-tab.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.08)}
+.hist-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:11px 14px;margin-bottom:8px}
+.hist-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px}
+.hist-cat{font-family:'Space Mono',monospace;font-size:0.56rem;color:var(--muted)}
+.hist-score{font-family:'Orbitron',monospace;font-size:1rem;font-weight:900}
+.hist-meta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hist-meta-item{font-family:'Space Mono',monospace;font-size:0.54rem;color:var(--muted)}
+.hist-meta-item b{color:var(--text)}
+.hist-q-list{display:flex;flex-direction:column;gap:4px}
+.hist-q-item{font-family:'Space Mono',monospace;font-size:0.54rem;padding:5px 8px;border-radius:5px;display:flex;align-items:flex-start;gap:6px;line-height:1.4}
+.hist-q-item.hq-ok{background:rgba(0,255,157,0.07);color:var(--green);border:1px solid rgba(0,255,157,0.15)}
+.hist-q-item.hq-wrong{background:rgba(255,51,102,0.07);color:rgba(255,100,140,0.9);border:1px solid rgba(255,51,102,0.15)}
+.hist-q-item.hq-to{background:rgba(255,215,0,0.07);color:var(--yellow);border:1px solid rgba(255,215,0,0.15)}
+.sw-section{margin-bottom:24px}
+.sw-title{font-family:'Orbitron',monospace;font-size:0.7rem;font-weight:900;letter-spacing:2px;margin-bottom:14px;color:var(--text)}
+.sw-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:18px}
+.sw-card{border-radius:12px;padding:16px 18px;border:1px solid}
+.sw-card.strong{background:rgba(0,255,157,0.06);border-color:rgba(0,255,157,0.25)}
+.sw-card.weak{background:rgba(255,51,102,0.06);border-color:rgba(255,51,102,0.25)}
+.sw-card.neutral{background:rgba(255,215,0,0.05);border-color:rgba(255,215,0,0.2)}
+.sw-card-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sw-card-icon{font-size:1.3rem}
+.sw-card-label{font-family:'Orbitron',monospace;font-size:0.64rem;font-weight:700}
+.sw-card.strong .sw-card-label{color:var(--green)}
+.sw-card.weak .sw-card-label{color:var(--red)}
+.sw-card.neutral .sw-card-label{color:var(--yellow)}
+.sw-card-score{font-family:'Orbitron',monospace;font-size:1.5rem;font-weight:900;margin-bottom:4px}
+.sw-card.strong .sw-card-score{color:var(--green)}
+.sw-card.weak .sw-card-score{color:var(--red)}
+.sw-card.neutral .sw-card-score{color:var(--yellow)}
+.sw-card-msg{font-family:'Space Mono',monospace;font-size:0.56rem;color:var(--muted);line-height:1.5}
+.sw-badge-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.sw-badge{font-family:'Space Mono',monospace;font-size:0.54rem;padding:4px 10px;border-radius:20px;letter-spacing:0.5px}
+.sw-badge.good{background:rgba(0,255,157,0.12);color:var(--green);border:1px solid rgba(0,255,157,0.3)}
+.sw-badge.avg{background:rgba(255,215,0,0.1);color:var(--yellow);border:1px solid rgba(255,215,0,0.25)}
+.sw-badge.bad{background:rgba(255,51,102,0.1);color:var(--red);border:1px solid rgba(255,51,102,0.25)}
+.sw-badge.none{background:rgba(90,122,154,0.1);color:var(--muted);border:1px solid rgba(90,122,154,0.2)}
+.sw-insight{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.sw-insight-title{font-family:'Orbitron',monospace;font-size:0.58rem;color:var(--accent);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase}
+.sw-insight-text{font-family:'Space Mono',monospace;font-size:0.63rem;color:var(--text);line-height:1.7}
+.lb-detail-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(26,58,92,0.4)}
+.lb-detail-row:last-child{border-bottom:none}
+.lb-detail-key{font-family:'Space Mono',monospace;font-size:0.57rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.lb-detail-val{font-family:'Orbitron',monospace;font-size:0.84rem;font-weight:700}
+.tabs{display:flex;gap:4px;padding:15px 0 0;border-bottom:1px solid var(--border);overflow-x:auto}
+.tabs::-webkit-scrollbar{height:0}
+.tab-btn{font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:1.5px;padding:9px 17px;background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;border-radius:8px 8px 0 0;transition:all 0.3s;position:relative;top:1px;white-space:nowrap}
+.tab-btn:hover{color:var(--accent);border-color:var(--border)}
+.tab-btn.active{color:var(--accent);border-color:var(--border);border-bottom-color:var(--bg);background:var(--bg)}
+.section{display:none;padding:28px 0 60px;animation:fadeIn 0.4s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{text-align:center;padding:40px 0 20px}
+.hero-eyebrow{font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--accent);letter-spacing:4px;text-transform:uppercase;margin-bottom:12px}
+.hero h1{font-family:'Orbitron',monospace;font-size:clamp(2rem,5vw,4rem);font-weight:900;line-height:1.1;margin-bottom:10px}
+.hero h1 .l1{display:block;color:var(--text)}
+.hero h1 .l2{display:block;background:linear-gradient(135deg,var(--accent),var(--accent3),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--muted);font-size:0.95rem;font-weight:300;max-width:580px;margin:0 auto 22px;line-height:1.6}
+.start-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 22px;max-width:480px;margin:0 auto 20px}
+.start-panel label{display:block;font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:7px}
+.start-panel input{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:1.05rem;font-weight:600;transition:border-color 0.3s;outline:none}
+.start-panel input:focus{border-color:var(--accent);box-shadow:0 0 10px rgba(0,212,255,0.2)}
+.start-panel input::placeholder{color:var(--muted)}
+.sec-label{font-family:'Orbitron',monospace;font-size:0.64rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:14px;text-align:center}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+.cat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 16px;cursor:pointer;transition:all 0.3s;position:relative;overflow:hidden;text-align:left}
+.cat-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--glow)}
+.cat-card.selected{border-color:var(--accent);background:rgba(0,212,255,0.07);box-shadow:var(--glow)}
+.cat-icon{font-size:1.7rem;margin-bottom:9px;display:block}
+.cat-name{font-family:'Orbitron',monospace;font-size:0.76rem;font-weight:700;color:var(--text);margin-bottom:3px}
+.cat-desc{font-size:0.72rem;color:var(--muted);font-weight:300}
+.cat-badge{position:absolute;top:9px;right:9px;font-family:'Space Mono',monospace;font-size:0.48rem;padding:2px 7px;border-radius:8px;text-transform:uppercase;letter-spacing:0.5px}
+.cb-blue{background:rgba(0,212,255,0.1);color:var(--accent);border:1px solid rgba(0,212,255,0.2)}
+.cb-purple{background:rgba(124,58,237,0.2);color:var(--accent3);border:1px solid rgba(124,58,237,0.3)}
+.cb-orange{background:rgba(255,107,53,0.1);color:var(--accent2);border:1px solid rgba(255,107,53,0.2)}
+.cb-green{background:rgba(0,255,157,0.1);color:var(--green);border:1px solid rgba(0,255,157,0.2)}
+.subcat-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:18px;display:none;animation:fadeIn 0.3s ease}
+.subcat-panel.show{display:block}
+.subcat-title{font-family:'Orbitron',monospace;font-size:0.62rem;color:var(--accent);letter-spacing:2px;margin-bottom:12px;text-transform:uppercase}
+.subcat-grid{display:flex;flex-wrap:wrap;gap:9px}
+.subcat-btn{font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:1px;padding:7px 14px;background:var(--bg2);border:1px solid var(--border);color:var(--muted);border-radius:7px;cursor:pointer;transition:all 0.3s;text-transform:uppercase}
+.subcat-btn:hover{border-color:var(--accent);color:var(--accent)}
+.subcat-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.1)}
+.btn-start{font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:700;letter-spacing:2px;padding:14px 46px;background:linear-gradient(135deg,var(--accent),var(--accent3));color:var(--bg);border:none;border-radius:10px;cursor:pointer;transition:all 0.3s;display:block;margin:16px auto 0;box-shadow:0 0 30px rgba(0,212,255,0.3);text-transform:uppercase}
+.btn-start:hover{transform:translateY(-2px);box-shadow:0 0 50px rgba(0,212,255,0.5)}
+.btn-start:disabled{opacity:0.3;cursor:not-allowed;transform:none;box-shadow:none}
+.quiz-wrapper{max-width:780px;margin:0 auto}
+.quiz-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:14px;flex-wrap:wrap}
+.quiz-meta{display:flex;flex-direction:column;gap:4px}
+.quiz-subject{font-family:'Orbitron',monospace;font-size:0.66rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+.quiz-progress-text{font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--muted)}
+.timer-ring-wrapper{position:relative;width:70px;height:70px;flex-shrink:0}
+.timer-ring-wrapper svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.timer-bg{fill:none;stroke:var(--card2);stroke-width:4}
+.timer-arc{fill:none;stroke:var(--green);stroke-width:4;stroke-linecap:round;stroke-dasharray:182;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear,stroke 1s}
+.timer-count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:1.05rem;font-weight:700;color:var(--green);transition:color 1s}
+.diff-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.diff-label{font-family:'Space Mono',monospace;font-size:0.58rem;letter-spacing:1px;padding:3px 9px;border-radius:5px;text-transform:uppercase}
+.diff-easy{background:rgba(0,255,157,0.1);color:var(--green);border:1px solid rgba(0,255,157,0.25)}
+.diff-medium{background:rgba(255,215,0,0.1);color:var(--yellow);border:1px solid rgba(255,215,0,0.25)}
+.diff-hard{background:rgba(255,51,102,0.1);color:var(--red);border:1px solid rgba(255,51,102,0.25)}
+.progress-bar-track{height:3px;background:var(--card2);border-radius:2px;margin-bottom:20px;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:2px;transition:width 0.5s ease;box-shadow:0 0 10px rgba(0,212,255,0.6)}
+.question-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:26px 30px;margin-bottom:16px;position:relative;overflow:hidden}
+.question-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent3),var(--accent2))}
+.q-number{font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--muted);letter-spacing:2px}
+.q-text{font-size:1.1rem;font-weight:600;line-height:1.5;color:var(--text);margin-top:8px}
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+@media(max-width:560px){.options-grid{grid-template-columns:1fr}}
+.option-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px 16px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:0.92rem;font-weight:600;cursor:pointer;transition:all 0.25s;text-align:left;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden}
+.option-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,212,255,0.05),transparent);opacity:0;transition:0.3s}
+.option-btn:hover:not(:disabled)::before{opacity:1}
+.option-btn:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+.option-letter{font-family:'Orbitron',monospace;font-size:0.62rem;width:25px;height:25px;border-radius:5px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700;transition:all 0.25s}
+.option-btn.correct{border-color:var(--green);background:rgba(0,255,157,0.08);color:var(--green)}
+.option-btn.correct .option-letter{background:var(--green);color:var(--bg);border-color:var(--green)}
+.option-btn.selected-wrong{border-color:var(--red);background:rgba(255,51,102,0.12)}
+.option-btn:disabled{cursor:default}
+.feedback-bar{padding:10px 16px;border-radius:9px;font-family:'Space Mono',monospace;font-size:0.72rem;letter-spacing:0.5px;display:none;align-items:center;gap:10px;margin-bottom:14px;animation:slideIn 0.3s ease}
+.feedback-bar.show{display:flex}
+.feedback-bar.correct-fb{background:rgba(0,255,157,0.1);border:1px solid rgba(0,255,157,0.3);color:var(--green)}
+.feedback-bar.wrong-fb{background:rgba(255,51,102,0.1);border:1px solid rgba(255,51,102,0.3);color:var(--red)}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.btn-next{font-family:'Orbitron',monospace;font-size:0.7rem;font-weight:700;letter-spacing:1.5px;padding:12px 30px;background:linear-gradient(135deg,var(--accent),var(--accent3));color:var(--bg);border:none;border-radius:8px;cursor:pointer;transition:all 0.3s;display:none;text-transform:uppercase}
+.btn-next.show{display:inline-flex;align-items:center;gap:7px}
+.btn-next:hover{transform:translateY(-2px);box-shadow:var(--glow)}
+.results-wrapper{max-width:680px;margin:0 auto;text-align:center}
+.results-score-ring{position:relative;width:155px;height:155px;margin:0 auto 22px}
+.results-score-ring svg{transform:rotate(-90deg)}
+.score-arc-bg{fill:none;stroke:var(--card2);stroke-width:10}
+.score-arc{fill:none;stroke-width:10;stroke-linecap:round}
+.score-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-num{font-family:'Orbitron',monospace;font-size:2.3rem;font-weight:900;line-height:1}
+.score-lbl{font-family:'Space Mono',monospace;font-size:0.55rem;color:var(--muted);letter-spacing:2px}
+.results-title{font-family:'Orbitron',monospace;font-size:1.5rem;font-weight:900;margin-bottom:5px}
+.results-sub{color:var(--muted);margin-bottom:20px;font-size:0.9rem}
+.stats-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+.stat-chip{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;text-align:center;min-width:95px}
+.stat-chip-val{font-family:'Orbitron',monospace;font-size:1.25rem;font-weight:900;display:block}
+.stat-chip-lbl{font-family:'Space Mono',monospace;font-size:0.54rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.review-list{text-align:left;margin-bottom:20px}
+.review-item{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:11px 14px;margin-bottom:7px;display:flex;gap:10px;align-items:flex-start}
+.review-icon{font-size:1rem;flex-shrink:0;margin-top:2px}
+.review-q{font-size:0.86rem;font-weight:600;margin-bottom:3px}
+.review-ans{font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--muted)}
+.hl-green{color:var(--green)}.hl-red{color:var(--red)}
+.btn-group{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.btn-ghost{font-family:'Orbitron',monospace;font-size:0.62rem;letter-spacing:1.5px;padding:10px 20px;background:transparent;border:1px solid var(--border);color:var(--text);border-radius:8px;cursor:pointer;transition:all 0.3s;text-transform:uppercase}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.lb-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px}
+.lb-title{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:900;margin-bottom:3px}
+.lb-sub{color:var(--muted);font-size:0.78rem}
+.lb-dot{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse-b 1.5s infinite;margin-right:5px}
+.lb-filters{display:flex;gap:6px;flex-wrap:wrap}
+.lb-filter{font-family:'Space Mono',monospace;font-size:0.52rem;letter-spacing:1px;padding:5px 10px;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:14px;cursor:pointer;transition:all 0.3s;text-transform:uppercase}
+.lb-filter:hover,.lb-filter.active{border-color:var(--accent);color:var(--accent)}
+.lb-wrap{background:var(--card);border:1px solid var(--border);border-radius:13px;overflow:hidden}
+.lb-thead{display:grid;grid-template-columns:46px 1fr 150px 86px 68px 44px;padding:10px 14px;background:var(--card2);border-bottom:1px solid var(--border);font-family:'Space Mono',monospace;font-size:0.52rem;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}
+.lb-row{display:grid;grid-template-columns:46px 1fr 150px 86px 68px 44px;padding:12px 14px;border-bottom:1px solid rgba(26,58,92,0.4);align-items:center;transition:background 0.2s;animation:rowPop 0.4s ease;cursor:pointer}
+@keyframes rowPop{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.lb-row:hover{background:rgba(0,212,255,0.04)}
+.lb-row:last-child{border-bottom:none}
+.lb-row.top-1{background:linear-gradient(90deg,rgba(255,215,0,0.06),transparent)}
+.lb-row.top-2{background:linear-gradient(90deg,rgba(180,180,180,0.05),transparent)}
+.lb-row.top-3{background:linear-gradient(90deg,rgba(205,127,50,0.05),transparent)}
+.lb-row.me{background:linear-gradient(90deg,rgba(0,212,255,0.07),transparent)}
+.lb-rank{font-family:'Orbitron',monospace;font-size:0.8rem;font-weight:700}
+.r1{color:var(--yellow)}.r2{color:#c0c0c0}.r3{color:#cd7f32}.rx{color:var(--muted)}
+.lb-name-cell{font-weight:700;font-size:0.88rem}
+.lb-you{font-family:'Space Mono',monospace;font-size:0.44rem;background:rgba(0,212,255,0.15);color:var(--accent);border:1px solid rgba(0,212,255,0.3);padding:1px 5px;border-radius:4px;margin-left:5px;vertical-align:middle}
+.lb-cat{font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--muted)}
+.lb-score-cell{font-family:'Orbitron',monospace;font-size:0.92rem;font-weight:700}
+.lb-time-cell{font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--muted)}
+.lb-del{background:transparent;border:1px solid rgba(255,51,102,0.3);color:var(--red);border-radius:5px;cursor:pointer;font-size:0.62rem;padding:3px 6px;transition:all 0.2s;font-family:'Space Mono',monospace}
+.lb-del:hover{background:rgba(255,51,102,0.15);border-color:var(--red)}
+.lb-empty{text-align:center;padding:48px 20px;color:var(--muted);font-family:'Space Mono',monospace;font-size:0.7rem;line-height:2}
+@media(max-width:620px){.lb-thead,.lb-row{grid-template-columns:38px 1fr 100px 74px 36px}.lb-time-cell{display:none}}
+.an-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:20px}
+.an-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:17px 19px;position:relative;overflow:hidden}
+.an-card::after{content:'';position:absolute;bottom:0;right:0;width:55px;height:55px;background:radial-gradient(circle,rgba(0,212,255,0.07),transparent);border-radius:50%}
+.ac-lbl{font-family:'Space Mono',monospace;font-size:0.52rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:7px}
+.ac-val{font-family:'Orbitron',monospace;font-size:1.85rem;font-weight:900;line-height:1;margin-bottom:4px}
+.ac-ch{font-size:0.7rem;font-family:'Space Mono',monospace}
+.up{color:var(--green)}.dn{color:var(--red)}
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:18px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:18px 20px}
+.chart-title{font-family:'Space Mono',monospace;font-size:0.56rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:14px}
+.chart-canvas-wrap{position:relative;height:240px}
+.bar-chart-css{display:flex;flex-direction:column;gap:8px;padding:2px 0}
+.bar-row{display:flex;align-items:center;gap:8px}
+.bar-lbl{font-family:'Space Mono',monospace;font-size:0.52rem;color:var(--muted);width:92px;text-align:right;flex-shrink:0}
+.bar-track{flex:1;height:7px;background:var(--card2);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width 1.2s ease}
+.bar-pct{font-family:'Orbitron',monospace;font-size:0.58rem;width:30px;text-align:right;flex-shrink:0}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+.confetti-piece{position:fixed;width:8px;height:8px;top:-10px;border-radius:2px;z-index:999;pointer-events:none;animation:cffall linear forwards}
+@keyframes cffall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+/* ===== WRITTEN ANALYSIS ===== */
+.written-analysis{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px 28px;margin-bottom:24px;position:relative;overflow:hidden}
+.written-analysis::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent3),var(--accent2))}
+.wa-header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.wa-icon{font-size:1.6rem}
+.wa-title{font-family:'Orbitron',monospace;font-size:0.85rem;font-weight:900;letter-spacing:2px;background:linear-gradient(135deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.wa-subtitle{font-family:'Space Mono',monospace;font-size:0.54rem;color:var(--muted);letter-spacing:1px;margin-top:2px}
+.wa-report-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+.wa-report-line{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid rgba(26,58,92,0.35);font-size:0.92rem;line-height:1.6}
+.wa-report-line:last-child{border-bottom:none;padding-bottom:0}
+.wa-line-icon{font-size:1.1rem;flex-shrink:0;margin-top:2px}
+.wa-line-text{color:var(--text);font-family:'Rajdhani',sans-serif;font-weight:500}
+.wa-line-text b{font-family:'Orbitron',monospace;font-size:0.72rem;font-weight:700}
+.wa-line-text .wc-green{color:var(--green)}
+.wa-line-text .wc-red{color:var(--red)}
+.wa-line-text .wc-yellow{color:var(--yellow)}
+.wa-line-text .wc-accent{color:var(--accent)}
+.wa-line-text .wc-muted{color:var(--muted)}
+.wa-tips-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:16px}
+.wa-tip{border-radius:10px;padding:14px 16px;border:1px solid}
+.wa-tip.tip-green{background:rgba(0,255,157,0.05);border-color:rgba(0,255,157,0.2)}
+.wa-tip.tip-red{background:rgba(255,51,102,0.05);border-color:rgba(255,51,102,0.2)}
+.wa-tip.tip-yellow{background:rgba(255,215,0,0.05);border-color:rgba(255,215,0,0.2)}
+.wa-tip.tip-blue{background:rgba(0,212,255,0.05);border-color:rgba(0,212,255,0.2)}
+.wa-tip-label{font-family:'Orbitron',monospace;font-size:0.58rem;font-weight:700;letter-spacing:1.5px;margin-bottom:6px;text-transform:uppercase}
+.wa-tip.tip-green .wa-tip-label{color:var(--green)}
+.wa-tip.tip-red .wa-tip-label{color:var(--red)}
+.wa-tip.tip-yellow .wa-tip-label{color:var(--yellow)}
+.wa-tip.tip-blue .wa-tip-label{color:var(--accent)}
+.wa-tip-body{font-family:'Rajdhani',sans-serif;font-size:0.88rem;color:var(--text);line-height:1.55;font-weight:400}
+.wa-no-data{text-align:center;padding:40px 20px;color:var(--muted)}
+.wa-no-data-icon{font-size:2.5rem;margin-bottom:12px;display:block}
+.wa-no-data-title{font-family:'Orbitron',monospace;font-size:0.72rem;letter-spacing:2px;margin-bottom:8px}
+.wa-no-data-msg{font-family:'Space Mono',monospace;font-size:0.62rem;line-height:1.7}
+.wa-overall-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:20px;font-family:'Orbitron',monospace;font-size:0.68rem;font-weight:700;letter-spacing:1px;margin-bottom:18px}
+.wa-overall-badge.excellent{background:rgba(0,255,157,0.12);border:1px solid rgba(0,255,157,0.35);color:var(--green)}
+.wa-overall-badge.good{background:rgba(0,212,255,0.12);border:1px solid rgba(0,212,255,0.35);color:var(--accent)}
+.wa-overall-badge.average{background:rgba(255,215,0,0.12);border:1px solid rgba(255,215,0,0.35);color:var(--yellow)}
+.wa-overall-badge.weak{background:rgba(255,51,102,0.12);border:1px solid rgba(255,51,102,0.35);color:var(--red)}
+.wa-divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:16px 0}
+.wa-subject-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(26,58,92,0.3)}
+.wa-subject-row:last-child{border-bottom:none}
+.wa-subj-icon{font-size:1.1rem;width:28px;text-align:center;flex-shrink:0}
+.wa-subj-name{font-family:'Orbitron',monospace;font-size:0.62rem;font-weight:700;flex:1}
+.wa-subj-verdict{font-family:'Rajdhani',sans-serif;font-size:0.85rem;font-weight:600;flex:2}
+.wa-subj-pct{font-family:'Orbitron',monospace;font-size:0.75rem;font-weight:900;min-width:42px;text-align:right}
+/* ===== SHARED LB NOTICE ===== */
+.shared-lb-notice{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--muted)}
+.shared-lb-notice .sln-icon{font-size:1rem;flex-shrink:0}
+.lb-actions{display:flex;gap:8px;align-items:center;margin-left:auto;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<div id="cheat-overlay">
+  <div class="cheat-big" id="cheat-big-text">&#x26A0; WARNING!</div>
+  <div class="cheat-title" id="cheat-title-text">FOCUS VIOLATION DETECTED</div>
+  <div class="cheat-msg">You switched tabs or minimised the window during an active quiz. This behaviour is logged as potential cheating.</div>
+  <div class="cheat-count" id="cheat-warn">WARNING 1 OF 2 &mdash; Third violation AUTO-SUBMITS the quiz immediately.</div>
+  <button class="btn-resume" id="btn-resume-cheat" onclick="resumeFromCheat()">&#x25B6; RESUME QUIZ</button>
+</div>
+
+<div id="lb-modal">
+  <div class="lb-modal-box">
+    <button class="lb-modal-close" onclick="closeLbModal()">&#x2715;</button>
+    <div class="lb-modal-title" id="modal-title">Player Details</div>
+    <div class="modal-tabs">
+      <button class="modal-tab active" id="mtab-details" onclick="switchModalTab('details')">&#x1F4CB; DETAILS</button>
+      <button class="modal-tab" id="mtab-history" onclick="switchModalTab('history')">&#x1F4C6; FULL HISTORY</button>
+    </div>
+    <div id="modal-body"></div>
+    <div id="modal-footer" style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn-ghost" onclick="closeLbModal()">CLOSE</button>
+      <button class="btn-ghost" style="border-color:rgba(255,51,102,0.5);color:var(--red)" onclick="deleteFromModal()">&#x1F5D1; DELETE ENTRY</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo"><span class="logo-q">Q</span><span class="logo-rest">uizlytics</span></div>
+      <div class="header-right">
+        <span class="sync-status sync-loading" id="sync-indicator">&#x21BB; SYNCING</span>
+        <span class="badge badge-live">&#x25CF; LIVE</span>
+        <span class="badge badge-v">v5.0</span>
+        <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle light/dark mode">
+          <span id="theme-icon">☀</span>
+          <span id="theme-label">LIGHT</span>
+        </button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('home')">HOME</button>
+      <button class="tab-btn" onclick="showTab('quiz')" id="tab-quiz" style="display:none">QUIZ</button>
+      <button class="tab-btn" onclick="showTab('results')" id="tab-results" style="display:none">RESULTS</button>
+      <button class="tab-btn" onclick="showTab('leaderboard')">LEADERBOARD</button>
+      <button class="tab-btn" onclick="showTab('analytics')">ANALYTICS</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+<div class="section active" id="sec-home">
+  <div class="hero">
+    <div class="hero-eyebrow">// CATEGORY-BASED ADAPTIVE QUIZ PLATFORM v5.0</div>
+    <h1><span class="l1">MASTER EVERY</span><span class="l2">CATEGORY</span></h1>
+    <p>5 categories &middot; 13 topics &middot; 30Q banks &middot; 10 unique questions per attempt &middot; Adaptive difficulty &middot; Anti-cheat &middot; Shared Leaderboard</p>
+  </div>
+  <div class="start-panel">
+    <label for="player-name">YOUR NAME / ALIAS</label>
+    <input type="text" id="player-name" placeholder="Enter your name&hellip;" maxlength="24" oninput="updateStartBtn()">
+  </div>
+  <p class="sec-label">&mdash; SELECT A CATEGORY &mdash;</p>
+  <div class="cat-grid" id="cat-grid"></div>
+  <div id="subcat-panel" class="subcat-panel">
+    <div class="subcat-title" id="subcat-title">CHOOSE A TOPIC</div>
+    <div class="subcat-grid" id="subcat-grid"></div>
+  </div>
+  <div style="text-align:center">
+    <button class="btn-start" id="btn-start" disabled onclick="startQuiz()">LAUNCH QUIZ &#x27F6;</button>
+  </div>
+</div>
+
+<div class="section" id="sec-quiz">
+  <div class="quiz-wrapper">
+    <div class="quiz-header">
+      <div class="quiz-meta">
+        <span class="quiz-subject" id="quiz-subject-label">CATEGORY</span>
+        <span class="quiz-progress-text" id="quiz-progress-text">Q 0 / 10</span>
+      </div>
+      <div class="timer-ring-wrapper">
+        <svg viewBox="0 0 70 70" width="70" height="70">
+          <circle class="timer-bg" cx="35" cy="35" r="29"/>
+          <circle class="timer-arc" id="timer-arc" cx="35" cy="35" r="29"/>
+        </svg>
+        <div class="timer-count" id="timer-count">15</div>
+      </div>
+    </div>
+    <div class="progress-bar-track"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="question-card">
+      <div class="diff-row">
+        <div class="q-number" id="q-number">QUESTION 01</div>
+        <span id="q-diff-badge" class="diff-label diff-easy">EASY</span>
+      </div>
+      <div class="q-text" id="q-text">Loading&hellip;</div>
+    </div>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="feedback-bar" id="feedback-bar"></div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">NEXT &#x2192;</button>
+  </div>
+</div>
+
+<div class="section" id="sec-results">
+  <div class="results-wrapper">
+    <div class="results-score-ring">
+      <svg viewBox="0 0 155 155" width="155" height="155">
+        <circle class="score-arc-bg" cx="77.5" cy="77.5" r="66"/>
+        <circle class="score-arc" id="score-arc" cx="77.5" cy="77.5" r="66" stroke-dasharray="415" stroke-dashoffset="415"/>
+      </svg>
+      <div class="score-center">
+        <span class="score-num" id="score-num" style="color:var(--accent)">0%</span>
+        <span class="score-lbl">SCORE</span>
+      </div>
+    </div>
+    <div class="results-title" id="results-title">Great Job!</div>
+    <div class="results-sub" id="results-sub">Here's how you performed</div>
+    <div class="stats-row" id="stats-row"></div>
+    <div class="review-list" id="review-list"></div>
+    <div class="btn-group">
+      <button class="btn-ghost" onclick="retryQuiz()">&#x21BA; RETRY</button>
+      <button class="btn-ghost" onclick="showTab('home')">&#x2302; MENU</button>
+      <button class="btn-ghost" onclick="showTab('leaderboard')">LEADERBOARD</button>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="sec-leaderboard">
+  <div class="lb-header">
+    <div>
+      <div class="lb-title">LEADERBOARD</div>
+      <div class="lb-sub"><span class="lb-dot"></span>Shared across all players &middot; Click any row for full details</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+      <div class="lb-filters" id="lb-filters"></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn-ghost" style="font-size:0.55rem;padding:6px 12px" onclick="loadSharedLb()">&#x21BB; REFRESH</button>
+        <button class="btn-ghost" style="font-size:0.55rem;padding:6px 12px;border-color:rgba(255,51,102,0.4);color:var(--red)" onclick="clearAllLb()">&#x1F5D1; CLEAR ALL</button>
+      </div>
+    </div>
+  </div>
+  <div class="shared-lb-notice">
+    <span class="sln-icon">🌐</span>
+    <span>This leaderboard is <strong style="color:var(--accent)">shared globally</strong> — everyone who opens this page sees the same scores. Your results are saved for all players to see.</span>
+  </div>
+  <div class="lb-wrap">
+    <div class="lb-thead"><div>#</div><div>PLAYER</div><div>CATEGORY</div><div>SCORE</div><div>TIME</div><div></div></div>
+    <div id="lb-body"><div class="lb-empty">Loading leaderboard&hellip;</div></div>
+  </div>
+</div>
+
+<div class="section" id="sec-analytics">
+  <div style="font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:900;margin-bottom:3px">ANALYTICS DASHBOARD</div>
+  <div style="color:var(--muted);margin-bottom:20px;font-size:.82rem">Real-time performance insights</div>
+  <div class="an-grid" id="an-grid"></div>
+  <div id="written-analysis-section"></div>
+  <div id="sw-section-wrap"></div>
+  <div class="charts-grid" id="charts-grid"></div>
+  <div id="bar-charts-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px"></div>
+  <div id="strength-section" style="margin-top:22px"></div>
+</div>
+
+</div>
+
+<script>
+// ============================================================
+// QUESTION BANKS (unchanged from v4)
+// ============================================================
+const BANKS={
+dsa:[
+  {d:1,q:"Time complexity of accessing an array element by index?",opts:["O(n)","O(log n)","O(1)","O(n\xb2)"],ans:2},
+  {d:1,q:"Which data structure uses LIFO order?",opts:["Queue","Stack","Linked List","Tree"],ans:1},
+  {d:1,q:"FIFO stands for?",opts:["First In First Out","Fast In Fast Out","First Index First Out","Full Input Full Out"],ans:0},
+  {d:1,q:"Best structure for a browser Back button?",opts:["Queue","Array","Stack","Heap"],ans:2},
+  {d:1,q:"Which traversal visits root \u2192 left \u2192 right?",opts:["Inorder","Postorder","Preorder","Level-order"],ans:2},
+  {d:1,q:"A graph with no cycles is called?",opts:["Multigraph","Tree","Complete graph","Dense graph"],ans:1},
+  {d:1,q:"What does BFS stand for?",opts:["Binary First Search","Breadth First Search","Best First Search","Backtrack First Search"],ans:1},
+  {d:1,q:"Which sort repeatedly swaps adjacent elements?",opts:["Quick Sort","Merge Sort","Bubble Sort","Heap Sort"],ans:2},
+  {d:1,q:"Height of a complete binary tree with n elements?",opts:["O(n)","O(log n)","O(n\xb2)","O(1)"],ans:1},
+  {d:1,q:"Best structure for a priority queue?",opts:["Stack","Queue","Heap","Array"],ans:2},
+  {d:2,q:"Time complexity of binary search?",opts:["O(n)","O(n\xb2)","O(log n)","O(n log n)"],ans:2},
+  {d:2,q:"In a min-heap the root is always the?",opts:["Maximum","Median","Minimum","Last inserted"],ans:2},
+  {d:2,q:"Which BST traversal gives sorted output?",opts:["Preorder","Postorder","Inorder","Level-order"],ans:2},
+  {d:2,q:"Worst-case time complexity of QuickSort?",opts:["O(n log n)","O(n\xb2)","O(n)","O(log n)"],ans:1},
+  {d:2,q:"Average time complexity of hash table lookup?",opts:["O(n)","O(log n)","O(1)","O(n log n)"],ans:2},
+  {d:2,q:"Shortest path algorithm for unweighted graph?",opts:["DFS","Dijkstra","BFS","Bellman-Ford"],ans:2},
+  {d:2,q:"A trie is best used for?",opts:["Sorting numbers","Prefix string searching","Graph traversal","Heap ops"],ans:1},
+  {d:2,q:"Dynamic programming works by?",opts:["Brute force","Memoising subproblems","Greedy choice","Divide only"],ans:1},
+  {d:2,q:"Average time complexity of merge sort?",opts:["O(n)","O(n log n)","O(n\xb2)","O(log n)"],ans:1},
+  {d:2,q:"Space complexity of DFS on a tree with n nodes?",opts:["O(1)","O(log n)","O(n)","O(n\xb2)"],ans:2},
+  {d:3,q:"Dijkstra with min-heap time complexity?",opts:["O(V\xb2)","O(E log V)","O(V log V)","O(E+V)"],ans:1},
+  {d:3,q:"Algorithm finding Strongly Connected Components?",opts:["BFS","Prim\u2019s","Kosaraju\u2019s","Kruskal\u2019s"],ans:2},
+  {d:3,q:"Space complexity of merge sort?",opts:["O(1)","O(log n)","O(n)","O(n\xb2)"],ans:2},
+  {d:3,q:"Self-balancing BST with O(log n) height?",opts:["B-Tree","AVL Tree","Trie","Splay Tree"],ans:1},
+  {d:3,q:"Floyd-Warshall solves?",opts:["Single-source shortest path","All-pairs shortest path","MST","Topological sort"],ans:1},
+  {d:3,q:"Amortised time complexity means?",opts:["Worst case per op","Average cost per op over a sequence","Best case","Space per op"],ans:1},
+  {d:3,q:"Time complexity of building a heap from n elements?",opts:["O(n log n)","O(n)","O(log n)","O(n\xb2)"],ans:1},
+  {d:3,q:"Topological sort requires?",opts:["Undirected graph","DAG","Weighted graph","Complete graph"],ans:1},
+  {d:3,q:"NP-Complete problems are?",opts:["Poly-time solvable","Verifiable in poly-time, no known poly solution","Unsolvable","O(log n) solvable"],ans:1},
+  {d:3,q:"Which algorithm uses edge relaxation?",opts:["BFS","DFS","Bellman-Ford","Prim\u2019s"],ans:2},
+],
+apt_logical:[
+  {d:1,q:"All Bloops are Razzles. All Razzles are Lazzles. Are all Bloops Lazzles?",opts:["Yes","No","Cannot determine","Sometimes"],ans:0},
+  {d:1,q:"Next: 2, 4, 8, 16, __?",opts:["24","30","32","36"],ans:2},
+  {d:1,q:"A is east of B. C is north of B. Direction of A from C?",opts:["North-East","South-East","South-West","North-West"],ans:1},
+  {d:1,q:"Monday is to week as January is to?",opts:["Day","Month","Year","Season"],ans:2},
+  {d:1,q:"Odd one out: Apple, Mango, Carrot, Banana?",opts:["Apple","Mango","Carrot","Banana"],ans:2},
+  {d:1,q:"Ravi is 18th from left in a row of 30. Position from right?",opts:["11","12","13","14"],ans:2},
+  {d:1,q:"Arjun points to photo: \u2018She is daughter of only son of my grandfather.\u2019 Relation?",opts:["Sister","Daughter","Cousin","Niece"],ans:0},
+  {d:1,q:"If all cats are animals and some animals are dogs, which must be true?",opts:["Some cats are dogs","All animals are cats","Some animals are cats","No conclusion"],ans:2},
+  {d:2,q:"Next: 1, 1, 2, 3, 5, 8, __?",opts:["11","12","13","14"],ans:2},
+  {d:2,q:"6 workers finish in 12 days. Days for 9 workers?",opts:["6","7","8","9"],ans:2},
+  {d:2,q:"MANGO coded as OCPIO, GRAPE coded as?",opts:["ITCRI","ITBRI","ITBRG","ITCQH"],ans:0},
+  {d:2,q:"Clock shows 3:15. Angle between hour and minute hands?",opts:["0\xb0","7.5\xb0","15\xb0","22.5\xb0"],ans:1},
+  {d:2,q:"Yesterday was Thursday. Day after tomorrow?",opts:["Saturday","Sunday","Monday","Tuesday"],ans:1},
+  {d:2,q:"3 cats catch 3 mice in 3 min. Cats needed for 100 mice in 100 min?",opts:["3","33","100","300"],ans:0},
+  {d:2,q:"A\u2019s weight > B\u2019s. B\u2019s weight > C\u2019s. Heaviest is?",opts:["A","B","C","Cannot determine"],ans:0},
+  {d:3,q:"3-digit numbers divisible by both 5 and 7?",opts:["25","26","27","28"],ans:1},
+  {d:3,q:"All roses have petals; all roses are flowers. Which must be true?",opts:["All petals are roses","All roses have petals","Flowers are roses","None"],ans:1},
+  {d:3,q:"Man walks 5 km N, 3 km E, 5 km S. Distance from start?",opts:["3 km","5 km","8 km","13 km"],ans:0},
+  {d:3,q:"Arrangements of letters in LEVEL?",opts:["60","30","120","20"],ans:0},
+  {d:3,q:"Series: 3, 6, 11, 18, 27, __?",opts:["36","38","40","42"],ans:1},
+  {d:3,q:"Two trains 200 m and 150 m, opposite directions at 60 and 90 kmph. Time to cross?",opts:["7 s","8.4 s","10 s","12 s"],ans:1},
+  {d:3,q:"5 people each shake hands with every other once. Total handshakes?",opts:["10","15","20","25"],ans:0},
+  {d:3,q:"60 L milk; 6 L replaced with water 3 times. Milk left?",opts:["42.5 L","43.7 L","48 L","45 L"],ans:1},
+  {d:3,q:"Next prime after 13?",opts:["15","17","19","21"],ans:1},
+  {d:3,q:"Cube painted red, cut into 27 equal cubes. Exactly 2 red faces?",opts:["8","12","6","0"],ans:1},
+  {d:3,q:"January 1 is Monday. What day is February 1?",opts:["Monday","Tuesday","Wednesday","Thursday"],ans:3},
+  {d:3,q:"A is 3 years older than B. 5 years ago A was twice B\u2019s age. B\u2019s current age?",opts:["8","10","11","13"],ans:2},
+  {d:3,q:"Triangles in a regular hexagon with all diagonals drawn?",opts:["6","8","12","24"],ans:3},
+  {d:3,q:"Mirror image of READ?",opts:["DAER","DEAR","READ backwards","Depends on mirror"],ans:0},
+  {d:3,q:"A says B lies. B says C lies. C says both A and B lie. Who is truthful?",opts:["A","B","C","None"],ans:0},
+],
+apt_quant:[
+  {d:1,q:"15% of 200?",opts:["20","25","30","35"],ans:2},
+  {d:1,q:"Average of 5,10,15,20,25?",opts:["13","14","15","16"],ans:2},
+  {d:1,q:"Train travels 60 km in 1 hr. Speed in m/s?",opts:["15.67","16.67","17.67","18.67"],ans:1},
+  {d:1,q:"LCM of 4 and 6?",opts:["6","8","12","24"],ans:2},
+  {d:1,q:"Square root of 196?",opts:["12","13","14","15"],ans:2},
+  {d:1,q:"If 3x = 21, x = ?",opts:["6","7","8","9"],ans:1},
+  {d:1,q:"20% of 500?",opts:["80","90","100","110"],ans:2},
+  {d:1,q:"Simple interest formula?",opts:["PRT","PRT/100","P+RT","P(1+R)^T"],ans:1},
+  {d:2,q:"Marked 20% above cost, 10% discount. Profit%?",opts:["8%","9%","10%","12%"],ans:0},
+  {d:2,q:"Simple interest on \u20b91000 at 5% p.a. for 3 years?",opts:["\u20b9100","\u20b9150","\u20b9200","\u20b9250"],ans:1},
+  {d:2,q:"Pipe fills in 6 h, empties in 8 h. Together?",opts:["20 h","22 h","24 h","26 h"],ans:2},
+  {d:2,q:"x\xb2 - 5x + 6 = 0. Values of x?",opts:["2,3","1,6","2,6","3,6"],ans:0},
+  {d:2,q:"Sum of first 100 natural numbers?",opts:["5000","5050","5100","4950"],ans:1},
+  {d:2,q:"A and B together in 12 days. A alone in 18 days. B alone?",opts:["24","30","36","40"],ans:2},
+  {d:2,q:"Compound interest on \u20b91000 at 10% for 2 years?",opts:["\u20b9200","\u20b9210","\u20b9220","\u20b9230"],ans:1},
+  {d:2,q:"Cost \u20b9400, selling \u20b9500. Profit%?",opts:["20%","25%","30%","10%"],ans:1},
+  {d:2,q:"Ratio 3:4, total 140. Smaller value?",opts:["60","70","80","56"],ans:0},
+  {d:2,q:"Car at 60 kmph covers 240 km. Speed to cover 300 km in same time?",opts:["60","65","70","75"],ans:3},
+  {d:3,q:"Boat: 12 km upstream in 4 h, 16 km downstream in 2 h. Current speed?",opts:["2 km/h","2.5 km/h","3 km/h","3.5 km/h"],ans:0},
+  {d:3,q:"5 people in a row, 2 specific always together. Ways?",opts:["24","36","48","72"],ans:2},
+  {d:3,q:"HCF=12, LCM=360. One number is 36. Other?",opts:["100","110","120","130"],ans:2},
+  {d:3,q:"A runs 1.5x B. 300 m race head-start for B so both finish together?",opts:["100 m","150 m","200 m","250 m"],ans:0},
+  {d:3,q:"Price rises 20%, then falls 20%. Net change?",opts:["0%","-4%","+4%","-2%"],ans:1},
+  {d:3,q:"4 boys and 3 girls in a row, no two girls adjacent. Ways?",opts:["144","288","576","720"],ans:1},
+  {d:3,q:"If log 2 = 0.301, log 8 = ?",opts:["0.602","0.903","1.204","2.408"],ans:1},
+  {d:3,q:"Tank filled by pipes in 6, 8, 12 h. All open together?",opts:["2h 40min","3h","3h 20min","4h"],ans:0},
+  {d:3,q:"200 m train at 60 kmph passes a pole in?",opts:["10 s","12 s","15 s","18 s"],ans:1},
+  {d:3,q:"20 L milk, 5 L water. Add water for 1:1. Water added?",opts:["10 L","15 L","20 L","25 L"],ans:1},
+  {d:3,q:"40% pass; 240 fail. Total students?",opts:["400","450","500","600"],ans:0},
+  {d:3,q:"A\u2019s age is twice B\u2019s. In 10 years ratio 3:2. A\u2019s current age?",opts:["20","30","40","50"],ans:0},
+],
+apt_puzzle:[
+  {d:1,q:"Cities but no houses, mountains but no trees. What am I?",opts:["Globe","Map","Painting","Mirror"],ans:1},
+  {d:1,q:"Has hands but can\u2019t clap?",opts:["Puppet","Clock","Robot","Statue"],ans:1},
+  {d:1,q:"Gets wetter as it dries?",opts:["Sponge","Towel","Sand","Paper"],ans:1},
+  {d:1,q:"Speaks without a mouth, hears without ears?",opts:["Shadow","Echo","Mirror","Wind"],ans:1},
+  {d:1,q:"Has one eye but cannot see?",opts:["Needle","Camera","Cyclops","Potato"],ans:0},
+  {d:2,q:"8 identical balls, one heavier. Min weighings?",opts:["2","3","4","5"],ans:0},
+  {d:2,q:"Man: 2 km N, 3 km E, 2 km S. Distance from start?",opts:["3 km","4 km","5 km","2 km"],ans:0},
+  {d:2,q:"100 lockers, 100 students toggle kth locker. How many open?",opts:["5","8","10","12"],ans:2},
+  {d:2,q:"Snail: 3 m up by day, 2 m down by night. Days for 10 m wall?",opts:["7","8","9","10"],ans:1},
+  {d:2,q:"Farmer has 17 sheep, all but 9 die. How many left?",opts:["8","9","17","None"],ans:1},
+  {d:2,q:"3 L and 5 L jug. Measure exactly 4 L?",opts:["Fill 5L pour to 3L empty pour rest fill 5L top 3L","Fill 3L twice","Fill 5L spill 1L","Impossible"],ans:0},
+  {d:2,q:"3 switches, 1 bulb. Enter once. Correct switch?",opts:["Try all","On #1 long off on #2 enter","Mirror","Cannot"],ans:1},
+  {d:2,q:"Two fathers and two sons catch 3 fish, 1 each. How?",opts:["Shared","Grandfather father son","4 people","Impossible"],ans:1},
+  {d:2,q:"Next: 1, 4, 9, 16, 25, __?",opts:["30","36","42","49"],ans:1},
+  {d:3,q:"3 ants at triangle corners, move randomly along edges. Prob. none collide?",opts:["1/4","3/4","1/8","7/8"],ans:0},
+  {d:3,q:"12 balls, one different weight. Min weighings to find it?",opts:["2","3","4","5"],ans:1},
+  {d:3,q:"Egg drop: min attempts worst case from 100 floors with 2 eggs?",opts:["10","14","13","20"],ans:1},
+  {d:3,q:"Pirates: 5 pirates, 100 coins. Most senior proposes, majority vote. Senior gets?",opts:["96","98","100","94"],ans:1},
+  {d:3,q:"Clock shows 12:00. After 3.5 hours, angle between hands?",opts:["90\xb0","105\xb0","180\xb0","195\xb0"],ans:1},
+  {d:3,q:"How many times does digit 9 appear from 1 to 100?",opts:["10","11","20","21"],ans:2},
+  {d:3,q:"9 identical balls, one slightly heavier. Fewest weighings?",opts:["1","2","3","4"],ans:1},
+  {d:3,q:"Max bishops on 8x8 chessboard without attacking?",opts:["12","14","16","8"],ans:1},
+  {d:3,q:"Two ropes burn in 60 min. Measure 45 min exactly?",opts:["Burn one fully then half other","Light both ends of one and one end of other simultaneously","Impossible","Fold a rope"],ans:1},
+  {d:3,q:"How many squares on a standard 8x8 chessboard?",opts:["64","128","204","256"],ans:2},
+  {d:3,q:"3 boxes labelled wrong. Pick from A+B box. Fewest picks to label all?",opts:["1","2","3","All 3"],ans:0},
+  {d:3,q:"Monty Hall problem: should you switch doors?",opts:["No 50/50","Yes 2/3 chance with switch","Never switch","Depends on host"],ans:1},
+  {d:3,q:"Next: 1, 11, 21, 1211, 111221, __?",opts:["312211","321112","211311","312111"],ans:0},
+  {d:3,q:"Josephus problem (n=40, k=2). Last standing position?",opts:["9","17","24","33"],ans:0},
+  {d:3,q:"Einstein\u2019s riddle: who owns the fish?",opts:["German","Norwegian","Brit","Swede"],ans:0},
+  {d:3,q:"What is the next number: 1, 2, 6, 24, 120, __?",opts:["240","600","720","840"],ans:2},
+],
+prog_c:[
+  {d:1,q:"Correct pointer declaration in C?",opts:["int ptr;","int *ptr;","pointer int ptr;","int &ptr;"],ans:1},
+  {d:1,q:"Function for dynamic memory allocation in C?",opts:["alloc()","new()","malloc()","create()"],ans:2},
+  {d:1,q:"Size of int on a typical 64-bit system?",opts:["2 bytes","4 bytes","8 bytes","16 bytes"],ans:1},
+  {d:1,q:"Header needed for printf?",opts:["stdlib.h","string.h","stdio.h","math.h"],ans:2},
+  {d:1,q:"Operator to access struct member via pointer?",opts:[".","-\u003e","*",":"],ans:1},
+  {d:1,q:"Correct comment style in C?",opts:["// only","/* */ only","Both // and /* */","# comment"],ans:2},
+  {d:1,q:"What does break do inside a switch?",opts:["Exits program","Exits switch block","Skips to next case","Error"],ans:1},
+  {d:2,q:"What is a segmentation fault?",opts:["Division by zero","Stack overflow","Invalid memory access","Infinite loop"],ans:2},
+  {d:2,q:"static inside a function means?",opts:["Global variable","Retains value between calls","Constant","Heap variable"],ans:1},
+  {d:2,q:"printf(\"%d\", sizeof(char)) outputs?",opts:["0","1","2","4"],ans:1},
+  {d:2,q:"What is a dangling pointer?",opts:["Null pointer","Pointer to freed memory","Pointer to global","Double pointer"],ans:1},
+  {d:2,q:"What does const int *p mean?",opts:["p is constant","Value at p cannot change","Both are constant","Nothing special"],ans:1},
+  {d:2,q:"volatile keyword tells the compiler?",opts:["Make constant","Variable may change unexpectedly","Heap allocation","Enable multithreading"],ans:1},
+  {d:2,q:"What is a union in C?",opts:["Struct alias","Members share same memory","Array of structs","Pointer collection"],ans:1},
+  {d:2,q:"Function to free dynamically allocated memory?",opts:["delete()","remove()","free()","dealloc()"],ans:2},
+  {d:3,q:"What is a memory leak?",opts:["RAM failure","Allocated memory never freed","Stack overflow","Pointer error"],ans:1},
+  {d:3,q:"register keyword suggests?",opts:["Store in RAM","Store in CPU register for faster access","Make constant","Export symbol"],ans:1},
+  {d:3,q:"Output of: printf(\"%d\", (int)3.99)?",opts:["3","4","3.99","error"],ans:0},
+  {d:3,q:"Endianness refers to?",opts:["Byte order in memory","Pointer alignment","Cache line size","Memory paging"],ans:0},
+  {d:3,q:"Function pointer syntax?",opts:["int *fp()","int (*fp)()","int &fp()","*int fp()"],ans:1},
+  {d:3,q:"extern keyword does?",opts:["Creates new variable","Declares variable defined elsewhere","Static storage","Register hint"],ans:1},
+  {d:3,q:"Output of sizeof(\"hello\")?",opts:["5","6","4","Depends"],ans:1},
+  {d:3,q:"A void pointer is?",opts:["Null pointer","Generic pointer holding any address","Pointer to void fn","Empty pointer"],ans:1},
+  {d:3,q:"#pragma once ensures?",opts:["Code optimisation","Header included only once","Defines macro","Enables warnings"],ans:1},
+  {d:3,q:"realloc() is used to?",opts:["Allocate new memory","Resize previously allocated memory","Free memory","Copy memory"],ans:1},
+  {d:3,q:"Accessing out-of-bounds array causes?",opts:["Compile error","Undefined behaviour","Warning only","Always crash"],ans:1},
+  {d:3,q:"Difference between stack and heap in C?",opts:["No difference","Stack auto-managed heap manually managed","Heap is faster","Stack is larger"],ans:1},
+  {d:3,q:"typedef does?",opts:["Creates new type","Creates alias for existing type","Imports library","Defines macro"],ans:1},
+  {d:3,q:"A preprocessor directive starts with?",opts:["//","@","#","$"],ans:2},
+  {d:3,q:"Output of int a=5; printf(\"%d %d\", a++, ++a);?",opts:["5 7","6 7","5 6","Undefined Behaviour"],ans:3},
+],
+prog_cpp:[
+  {d:1,q:"Which OOP concept allows multiple forms?",opts:["Inheritance","Encapsulation","Polymorphism","Abstraction"],ans:2},
+  {d:1,q:"Default access specifier for class members in C++?",opts:["public","private","protected","none"],ans:1},
+  {d:1,q:"Dynamic memory allocation operator in C++?",opts:["alloc","malloc","new","create"],ans:2},
+  {d:1,q:"Keyword enabling inheritance in C++?",opts:["extends","implements","inherits","Colon :"],ans:3},
+  {d:1,q:"A constructor is?",opts:["Destroys object","Called at object creation","Static function","Overloaded operator"],ans:1},
+  {d:1,q:"Prevent a class from being inherited using?",opts:["abstract","sealed","final","private"],ans:2},
+  {d:2,q:"A function overridable in derived class?",opts:["Static","Virtual","Friend","Inline"],ans:1},
+  {d:2,q:"struct vs class in C++?",opts:["No diff","struct defaults public class private","struct no methods","class faster"],ans:1},
+  {d:2,q:"Diamond problem in C++?",opts:["Memory leak","Ambiguity in multiple inheritance","Infinite recursion","Template error"],ans:1},
+  {d:2,q:"const after a member function means?",opts:["Static","Does not modify the object","Returns const","Virtual"],ans:1},
+  {d:2,q:"RAII stands for?",opts:["Random Access Init Interface","Resource Acquisition Is Initialization","Runtime Auto Instance","Recursive Algo Indexing"],ans:1},
+  {d:2,q:"Smart pointer that transfers ownership?",opts:["shared_ptr","weak_ptr","unique_ptr","auto_ptr"],ans:2},
+  {d:2,q:"Operator overloading means?",opts:["Redefining operators for user-defined types","Creating new operators","Hiding operators","Speed opt"],ans:0},
+  {d:2,q:"A pure virtual function has syntax?",opts:["virtual with body","virtual = 0","static virtual","inline virtual"],ans:1},
+  {d:2,q:"std::move() is used for?",opts:["Copy object","Transfer ownership move semantics","Delete object","Print object"],ans:1},
+  {d:3,q:"Template metaprogramming is?",opts:["Runtime code gen","Compile-time computation via templates","A design pattern","Memory management"],ans:1},
+  {d:3,q:"std::vector::reserve() does?",opts:["Resizes vector","Pre-allocates capacity without changing size","Copies vector","Sorts vector"],ans:1},
+  {d:3,q:"CRTP stands for?",opts:["A sorting technique","Base class template parameterised with derived class","Memory pattern","Concurrency pattern"],ans:1},
+  {d:3,q:"A lambda expression in C++ is?",opts:["A macro","An anonymous function object","A template","A namespace"],ans:1},
+  {d:3,q:"std::forward() is used for?",opts:["Move objects","Perfect forwarding in templates","Copy objects","Delete objects"],ans:1},
+  {d:3,q:"Rule of five in C++?",opts:["5 access specifiers","Define destructor copy/move ctor/assign if any needed","5 smart ptrs","5 STL containers"],ans:1},
+  {d:3,q:"constexpr means?",opts:["Runtime constant","Expression evaluated at compile time","Const pointer","Static constant"],ans:1},
+  {d:3,q:"std::variant is?",opts:["Dynamic array","Type-safe union","Tuple type","Optional type"],ans:1},
+  {d:3,q:"map vs unordered_map?",opts:["No diff","map ordered tree unordered_map hash O(1) avg","unordered_map slower","map uses hash"],ans:1},
+  {d:3,q:"A fold expression (C++17) does?",opts:["A loop","Applies operator over parameter pack","File op","Template alias"],ans:1},
+  {d:3,q:"std::async does?",opts:["Syncs threads","Runs function asynchronously returns future","Blocks thread","Cancels task"],ans:1},
+  {d:3,q:"new vs malloc?",opts:["No diff","new calls constructor malloc doesn't","malloc faster","new for primitives only"],ans:1},
+  {d:3,q:"A vtable is?",opts:["Variable table","Table of pointers to virtual functions for runtime dispatch","Virtual array","Debug table"],ans:1},
+  {d:3,q:"std::optional provides?",opts:["Nullable int","Value that may or may not be present","Optional param","Default arg"],ans:1},
+  {d:3,q:"volatile in C++ means?",opts:["Makes constant","Variable may change outside program control","Thread-safe","Register storage"],ans:1},
+],
+prog_java:[
+  {d:1,q:"Keyword to inherit a class in Java?",opts:["implements","extends","inherits","super"],ans:1},
+  {d:1,q:"Default value of boolean in Java?",opts:["true","false","0","null"],ans:1},
+  {d:1,q:"Keyword making a variable unchangeable?",opts:["static","const","final","immutable"],ans:2},
+  {d:1,q:"JVM stands for?",opts:["Java Variable Machine","Java Virtual Machine","Java Version Manager","Java Verified Module"],ans:1},
+  {d:1,q:"Wrapper class for int in Java?",opts:["Int","Integer","Number","Numeric"],ans:1},
+  {d:1,q:"Default package in Java?",opts:["java.io","java.util","java.lang","java.net"],ans:2},
+  {d:1,q:"Entry point method of a Java program?",opts:["start()","init()","main()","run()"],ans:2},
+  {d:2,q:"== vs .equals() in Java?",opts:["No diff","== compares refs .equals() compares values","== faster","== for strings only"],ans:1},
+  {d:2,q:"Collection allowing duplicates?",opts:["HashSet","TreeSet","ArrayList","HashMap"],ans:2},
+  {d:2,q:"Purpose of final keyword?",opts:["Makes abstract","Prevents inheritance/overriding/reassignment","Constants only","Enables GC"],ans:1},
+  {d:2,q:"Checked exception means?",opts:["Checked at compile time","Thrown at runtime","NullPointerException","RuntimeException"],ans:0},
+  {d:2,q:"ArrayList vs LinkedList?",opts:["No diff","ArrayList O(1) access LinkedList O(1) insert/delete","LinkedList faster","ArrayList uses linked nodes"],ans:1},
+  {d:2,q:"volatile in Java ensures?",opts:["Prevents null","Variable read from main memory not cache","Makes final","Prevents threads"],ans:1},
+  {d:2,q:"Autoboxing is?",opts:["Packing a box","Auto conversion between primitives and wrappers","Memory packing","GC opt"],ans:1},
+  {d:2,q:"A functional interface has?",opts:["No methods","Exactly one abstract method","Static methods only","Abstract class"],ans:1},
+  {d:2,q:"synchronized keyword ensures?",opts:["Speeds up","Only one thread executes block at a time","Creates thread","Locks variable"],ans:1},
+  {d:3,q:"Java memory model is?",opts:["RAM spec","Spec of how threads interact with memory","GC algorithm","JVM internals"],ans:1},
+  {d:3,q:"Comparable vs Comparator?",opts:["Same","Comparable natural in class Comparator external custom","Comparator faster","Comparable external"],ans:1},
+  {d:3,q:"Optional<T> solves?",opts:["Generic collections","NullPointerExceptions by wrapping nullable values","Threading","Memory leaks"],ans:1},
+  {d:3,q:"Stream in Java 8 is?",opts:["File stream only","Pipeline for processing sequences functionally","Thread stream","Network stream"],ans:1},
+  {d:3,q:"Garbage collection does?",opts:["Deletes files","Automatically reclaims unused heap memory","Closes connections","Clears stack"],ans:1},
+  {d:3,q:"Deadlock in Java is?",opts:["App crash","Two threads wait for each other's locks forever","Memory leak","Stack overflow"],ans:1},
+  {d:3,q:"String.intern() does?",opts:["Copies string","Returns canonical representation from string pool","Deletes string","Converts to int"],ans:1},
+  {d:3,q:"HashMap vs ConcurrentHashMap?",opts:["No diff","ConcurrentHashMap is thread-safe","HashMap always faster","ConcurrentHashMap uses linked list"],ans:1},
+  {d:3,q:"Singleton pattern ensures?",opts:["Many instances","Class has only one instance","Factory for objects","Proxy pattern"],ans:1},
+  {d:3,q:"@Override annotation does?",opts:["Creates new method","Indicates method overrides parent compile check","Makes static","Makes final"],ans:1},
+  {d:3,q:"ForkJoinPool is?",opts:["Database pool","Framework parallelising recursive tasks","Thread-safe list","Connection pool"],ans:1},
+  {d:3,q:"throw vs throws?",opts:["Same","throw throws exception throws declares in signature","throws throws","throw declares"],ans:1},
+  {d:3,q:"Covariant return type means?",opts:["Same return","Overriding method returns subtype of parent return type","Generic return","Static return"],ans:1},
+  {d:3,q:"Design pattern is?",opts:["Code library","Reusable solution template to common design problem","Framework","Language feature"],ans:1},
+],
+prog_python:[
+  {d:1,q:"Mutable data type in Python?",opts:["tuple","string","list","int"],ans:2},
+  {d:1,q:"__init__ does?",opts:["Destroys object","Initialises object","Imports module","Compiles class"],ans:1},
+  {d:1,q:"Keyword to define a function?",opts:["func","define","def","function"],ans:2},
+  {d:1,q:"Comment in Python?",opts:["//","#","/* */","--"],ans:1},
+  {d:1,q:"len([1,2,3]) returns?",opts:["2","3","4","error"],ans:1},
+  {d:1,q:"Method adding item to a list?",opts:["add()","push()","append()","insert()"],ans:2},
+  {d:1,q:"// operator does?",opts:["Division","Floor division","Modulo","Power"],ans:1},
+  {d:2,q:"A decorator is?",opts:["Comment syntax","Function modifying another function","Class attribute","Loop modifier"],ans:1},
+  {d:2,q:"*args allows?",opts:["Keyword args","Variable positional args","Pointer args","Default args"],ans:1},
+  {d:2,q:"Correct exception handling?",opts:["try/catch","try/except","try/error","catch/throw"],ans:1},
+  {d:2,q:"Output of [x**2 for x in range(4)]?",opts:["[1,4,9,16]","[0,1,4,9]","[0,1,2,3]","[1,2,3,4]"],ans:1},
+  {d:2,q:"self inside a class method refers to?",opts:["The class","The instance","A global variable","The parent class"],ans:1},
+  {d:2,q:"'hello'[::-1] outputs?",opts:["hello","olleh","error","hllo"],ans:1},
+  {d:2,q:"pass does?",opts:["Exits function","Skips iteration","Placeholder does nothing","Raises exception"],ans:2},
+  {d:2,q:"sorted() returns?",opts:["Sorted original","New sorted list","Sorted tuple","Sorted dict"],ans:1},
+  {d:2,q:"A lambda function is?",opts:["Recursive function","Anonymous single-expression function","Class method","Generator"],ans:1},
+  {d:3,q:"GIL is?",opts:["Syntax rule","Mutex preventing true thread parallelism","Garbage collector","Memory limit"],ans:1},
+  {d:3,q:"yield keyword creates?",opts:["return","break","Generator function","async function"],ans:2},
+  {d:3,q:"@staticmethod means?",opts:["Shared across instances","Method without self or cls","Class variable","Abstract method"],ans:1},
+  {d:3,q:"list(map(lambda x: x*2, [1,2,3]))?",opts:["[1,2,3]","[2,4,6]","[3,6,9]","[1,4,9]"],ans:1},
+  {d:3,q:"__slots__ does?",opts:["Creates class methods","Restricts instance attributes to save memory","Enables multiple inheritance","Defines constants"],ans:1},
+  {d:3,q:"Monkey-patching is?",opts:["Fixing bugs at runtime","Dynamically modifying a class/module at runtime","Testing strategy","Design pattern"],ans:1},
+  {d:3,q:"functools.lru_cache does?",opts:["Sorts output","Caches function results to avoid recomputation","Limits calls","Logs calls"],ans:1},
+  {d:3,q:"deepcopy vs copy?",opts:["No diff","deepcopy copies nested objects too","copy faster only","deepcopy dicts only"],ans:1},
+  {d:3,q:"A context manager is?",opts:["Memory manager","Manages setup/teardown via with statement","Loop context","Thread manager"],ans:1},
+  {d:3,q:"__repr__ does?",opts:["Prints to file","Returns official string representation","Deletes object","Copies object"],ans:1},
+  {d:3,q:"A coroutine is?",opts:["Recursive function","Function that can suspend and resume","A generator","A thread"],ans:1},
+  {d:3,q:"collections.Counter does?",opts:["Counts files","Counts hashable objects in iterable","Sorts dict","Merges dicts"],ans:1},
+  {d:3,q:"__all__ in a module defines?",opts:["All functions","Public API for from module import *","Counts attrs","Imports everything"],ans:1},
+  {d:3,q:"is vs ==?",opts:["Same","is checks identity == checks equality","is faster","== checks identity"],ans:1},
+],
+gk:[
+  {d:1,q:"Who wrote The Alchemist?",opts:["Gabriel Garc\xeda M\xe1rquez","Paulo Coelho","Ernest Hemingway","Haruki Murakami"],ans:1},
+  {d:1,q:"Bones in the adult human body?",opts:["196","206","216","226"],ans:1},
+  {d:1,q:"Which planet is the Red Planet?",opts:["Venus","Jupiter","Mars","Saturn"],ans:2},
+  {d:1,q:"Currency of Japan?",opts:["Won","Yuan","Yen","Dong"],ans:2},
+  {d:1,q:"Who invented the telephone?",opts:["Thomas Edison","Nikola Tesla","Alexander Graham Bell","Marconi"],ans:2},
+  {d:1,q:"Chemical symbol Au belongs to?",opts:["Silver","Aluminum","Gold","Argon"],ans:2},
+  {d:1,q:"Who painted the Sistine Chapel ceiling?",opts:["Da Vinci","Raphael","Michelangelo","Donatello"],ans:2},
+  {d:1,q:"Hardest natural substance on Earth?",opts:["Quartz","Corundum","Diamond","Topaz"],ans:2},
+  {d:2,q:"Strait of Malacca separates?",opts:["India and Sri Lanka","Malaysia and Indonesia","Japan and Korea","Europe and Africa"],ans:1},
+  {d:2,q:"UN founded in?",opts:["1943","1944","1945","1946"],ans:2},
+  {d:2,q:"Who developed the theory of relativity?",opts:["Newton","Bohr","Einstein","Faraday"],ans:2},
+  {d:2,q:"Symbol Fe belongs to?",opts:["Fluorine","Francium","Iron","Fermium"],ans:2},
+  {d:2,q:"Great Wall of China built to protect against?",opts:["Floods","Mongol invasions","Earthquakes","Trade rivals"],ans:1},
+  {d:2,q:"First person to walk on the Moon?",opts:["Buzz Aldrin","Yuri Gagarin","Neil Armstrong","John Glenn"],ans:2},
+  {d:2,q:"Which organ produces insulin?",opts:["Liver","Kidney","Pancreas","Spleen"],ans:2},
+  {d:2,q:"GDP stands for?",opts:["General Domestic Product","Gross Domestic Product","Global Development Plan","Gross Development Product"],ans:1},
+  {d:2,q:"Which country invented paper?",opts:["Egypt","India","China","Greece"],ans:2},
+  {d:2,q:"Speed of sound at sea level (approx)?",opts:["300 m/s","343 m/s","400 m/s","500 m/s"],ans:1},
+  {d:3,q:"First female Nobel laureate?",opts:["Mother Teresa","Marie Curie","Rosalind Franklin","Dorothy Hodgkin"],ans:1},
+  {d:3,q:"Most UNESCO World Heritage Sites?",opts:["France","China","Italy","Spain"],ans:2},
+  {d:3,q:"Capital of Kazakhstan?",opts:["Almaty","Bishkek","Astana","Tashkent"],ans:2},
+  {d:3,q:"Who proposed the heliocentric model?",opts:["Galileo","Kepler","Copernicus","Brahe"],ans:2},
+  {d:3,q:"The Turing Test evaluates?",opts:["Programming speed","Machine intelligence mimicking human","Speed benchmark","Cryptography"],ans:1},
+  {d:3,q:"Treaty ending World War I?",opts:["Treaty of Paris","Treaty of Versailles","Treaty of Berlin","Treaty of Vienna"],ans:1},
+  {d:3,q:"CRISPR is used for?",opts:["Programming","Genome editing","Quantum computing","Nuclear fusion"],ans:1},
+  {d:3,q:"Who wrote The Republic?",opts:["Aristotle","Socrates","Plato","Epicurus"],ans:2},
+  {d:3,q:"Chandrasekhar limit is?",opts:["Max speed of light","Max mass of a white dwarf","Max star temperature","Min black hole mass"],ans:1},
+  {d:3,q:"First country to grant women the right to vote?",opts:["USA","UK","Australia","New Zealand"],ans:3},
+  {d:3,q:"Doppler effect in weather radar measures?",opts:["Temperature","Wind speed and direction","Humidity","Lightning"],ans:1},
+  {d:3,q:"Fermat\u2019s Last Theorem was proved by?",opts:["Euler","Gauss","Andrew Wiles","Ramanujan"],ans:2},
+],
+sport_cricket:[
+  {d:1,q:"Players in a cricket team?",opts:["9","10","11","12"],ans:2},
+  {d:1,q:"Max overs per team in T20?",opts:["15","20","25","30"],ans:1},
+  {d:1,q:"First ICC Cricket World Cup (1975) winner?",opts:["Australia","England","West Indies","India"],ans:2},
+  {d:1,q:"Length of a cricket pitch (yards)?",opts:["20","22","24","26"],ans:1},
+  {d:1,q:"LBW stands for?",opts:["Left Behind Wicket","Leg Before Wicket","Low Ball Width","Last Batting Wicket"],ans:1},
+  {d:1,q:"Hat-trick in cricket means?",opts:["3 sixes in a row","3 wickets in 3 consecutive balls","Century in 50 balls","100 runs in T20"],ans:1},
+  {d:1,q:"Country that invented cricket?",opts:["Australia","India","England","South Africa"],ans:2},
+  {d:2,q:"Most international centuries?",opts:["Ricky Ponting","Brian Lara","Sachin Tendulkar","Virat Kohli"],ans:2},
+  {d:2,q:"Duckworth-Lewis-Stern is used for?",opts:["Umpiring","Revised targets in rain-affected matches","Bowling speed","Ball tracking"],ans:1},
+  {d:2,q:"A yorker lands where?",opts:["Short pitch","At the batsman\u2019s feet","Wide","Full toss"],ans:1},
+  {d:2,q:"Which format lasts 5 days?",opts:["T20","ODI","Test","T10"],ans:2},
+  {d:2,q:"Maiden over means?",opts:["First over","No runs scored in the over","Over with a wicket","Over with a wide"],ans:1},
+  {d:2,q:"Most ICC T20 World Cup titles (2024)?",opts:["India","West Indies","England","Pakistan"],ans:1},
+  {d:2,q:"The Ashes is?",opts:["A T20 tournament","Test series between England and Australia","A batting record","A bowling award"],ans:1},
+  {d:2,q:"DRS stands for?",opts:["Duckworth Rating System","Decision Review System","Digital Run Scorer","Direct Review Standard"],ans:1},
+  {d:3,q:"Who scored 400* in a Test innings?",opts:["Sachin Tendulkar","Don Bradman","Brian Lara","Matthew Hayden"],ans:2},
+  {d:3,q:"Who took 800 Test wickets?",opts:["Anil Kumble","Shane Warne","James Anderson","Muttiah Muralitharan"],ans:3},
+  {d:3,q:"A Dilscoop is?",opts:["Fielding position","Shot played over the keeper\u2019s head","Bowling technique","Batting stance"],ans:1},
+  {d:3,q:"Balls in an over in Test cricket?",opts:["4","5","6","8"],ans:2},
+  {d:3,q:"Don Bradman\u2019s Test batting average?",opts:["89.78","95.14","99.94","102.33"],ans:2},
+  {d:3,q:"First T20 World Cup (2007) winner?",opts:["Pakistan","India","Australia","Sri Lanka"],ans:1},
+  {d:3,q:"A reverse sweep is?",opts:["Bowling trick","Shot in opposite direction to normal sweep","Fielding move","Umpire signal"],ans:1},
+  {d:3,q:"Golden duck means?",opts:["Century on debut","Out for zero on first ball","Duck in Test only","100 balls for 0"],ans:1},
+  {d:3,q:"2011 Cricket World Cup hosted by?",opts:["Australia","England","India Sri Lanka Bangladesh","West Indies"],ans:2},
+  {d:3,q:"Max width of a cricket bat?",opts:["3.5 inches","4 inches","4.25 inches","4.5 inches"],ans:2},
+  {d:3,q:"Most sixes in T20 Internationals?",opts:["Chris Gayle","Rohit Sharma","Martin Guptill","Babar Azam"],ans:0},
+  {d:3,q:"2023 ICC Cricket World Cup winner?",opts:["Australia","India","England","New Zealand"],ans:0},
+  {d:3,q:"Powerplay in ODI cricket refers to?",opts:["Last 10 overs","First 10 overs with fielding restrictions","Over 50","Free hit overs"],ans:1},
+  {d:3,q:"Highest individual score in T20 Internationals?",opts:["172","175","176","178"],ans:2},
+  {d:3,q:"Highest team score in ODI cricket?",opts:["438/9","481/6","498/4","444/3"],ans:1},
+],
+sport_football:[
+  {d:1,q:"Players on field per team in football?",opts:["9","10","11","12"],ans:2},
+  {d:1,q:"Duration of a standard match?",opts:["80 min","90 min","100 min","120 min"],ans:1},
+  {d:1,q:"2022 FIFA World Cup winner?",opts:["Brazil","France","Germany","Argentina"],ans:3},
+  {d:1,q:"Club with most UEFA Champions League titles?",opts:["Barcelona","Bayern Munich","Real Madrid","AC Milan"],ans:2},
+  {d:1,q:"Hat-trick in football means?",opts:["3 assists","3 goals by one player in one match","3 yellow cards","3 saves"],ans:1},
+  {d:1,q:"La Liga is hosted in?",opts:["Italy","France","Spain","Germany"],ans:2},
+  {d:1,q:"Offside rule: attacker is offside when?",opts:["Behind ball when passed","Behind last defender when ball is played","Out of bounds","Goalkeeper holds ball"],ans:1},
+  {d:2,q:"Most goals in a single World Cup tournament?",opts:["Ronaldo","Just Fontaine","Gerd M\xfcller","Euseb\xedo"],ans:1},
+  {d:2,q:"Most FIFA World Cups?",opts:["Germany","Argentina","Italy","Brazil"],ans:3},
+  {d:2,q:"Ballon d\u2019Or is?",opts:["A football trophy","Award for best footballer of the year","Champions League trophy","Golden Boot"],ans:1},
+  {d:2,q:"VAR stands for?",opts:["Video Assisted Refereeing","Virtual Athlete Review","Video Action Replay","Verified Athlete Result"],ans:0},
+  {d:2,q:"Egyptian King nickname belongs to?",opts:["Mane","Mahrez","Salah","Ziyech"],ans:2},
+  {d:2,q:"Clean sheet means?",opts:["New jersey","No goals conceded in a match","Perfect passing","Zero fouls"],ans:1},
+  {d:2,q:"Players per team in a penalty shootout?",opts:["3","4","5","6"],ans:2},
+  {d:2,q:"Premier League is from?",opts:["Spain","France","Germany","England"],ans:3},
+  {d:3,q:"Most international goals in men\u2019s football?",opts:["Ronaldo (Portugal)","Messi","Ali Daei","Pel\xe9"],ans:0},
+  {d:3,q:"Golden Boot at a World Cup for?",opts:["Best goalkeeper","Most assists","Top scorer","Most dribbles"],ans:2},
+  {d:3,q:"Euro 2020 (played 2021) winner?",opts:["England","France","Italy","Portugal"],ans:2},
+  {d:3,q:"Tiki-taka is?",opts:["Penalty technique","Short passing possession-based style","Counter-attack","Long ball"],ans:1},
+  {d:3,q:"Brazil\u2019s FIFA World Cup wins?",opts:["4","5","6","3"],ans:1},
+  {d:3,q:"Messi left Barcelona in?",opts:["2020","2021","2022","2023"],ans:1},
+  {d:3,q:"A Panenka penalty is?",opts:["Power shot","Slow chip down the middle","Side-footed","Run-up fake"],ans:1},
+  {d:3,q:"Total football inventor?",opts:["Johan Cruyff","Arrigo Sacchi","Rinus Michels","Pep Guardiola"],ans:2},
+  {d:3,q:"False 9 position is?",opts:["Goalkeeper","Striker who drops deep to create space","Winger","Defensive midfielder"],ans:1},
+  {d:3,q:"Hand of God goal was scored by?",opts:["Pel\xe9","Zidane","Maradona","Ronaldo"],ans:2},
+  {d:3,q:"First Women\u2019s FIFA World Cup (1991) winner?",opts:["USA","Germany","Norway","Sweden"],ans:0},
+  {d:3,q:"Pressing in football means?",opts:["Deep defence","Aggressively closing down opponents with ball","Long ball tactics","Set piece strategy"],ans:1},
+  {d:3,q:"Most English Premier League titles?",opts:["Chelsea","Arsenal","Liverpool","Manchester United"],ans:3},
+  {d:3,q:"Record attendance at a football match?",opts:["173850","199854","220000","150000"],ans:1},
+  {d:3,q:"Manchester United\u2019s nickname?",opts:["The Gunners","The Blues","The Red Devils","The Citizens"],ans:2},
+],
+sport_basketball:[
+  {d:1,q:"Players on court per team?",opts:["4","5","6","7"],ans:1},
+  {d:1,q:"Points for a three-point shot?",opts:["2","3","4","1"],ans:1},
+  {d:1,q:"NBA team with most championships?",opts:["LA Lakers","Chicago Bulls","Boston Celtics","Golden State"],ans:2},
+  {d:1,q:"A double-double means?",opts:["Two 3-pointers","Double digits in two stat categories in one game","Two fouls","Back-to-back wins"],ans:1},
+  {d:1,q:"A slam dunk is?",opts:["Free throw","Shooting directly down through hoop","Three-pointer","Layup"],ans:1},
+  {d:1,q:"NBA game quarters?",opts:["2","3","4","5"],ans:2},
+  {d:1,q:"Most career NBA points (2023)?",opts:["Michael Jordan","LeBron James","Kareem Abdul-Jabbar","Kobe Bryant"],ans:1},
+  {d:2,q:"NBA stands for?",opts:["National Basketball Association","National Ball Arena","North Basketball Alliance","National Basket Award"],ans:0},
+  {d:2,q:"Shot clock in NBA?",opts:["14 sec","20 sec","24 sec","30 sec"],ans:2},
+  {d:2,q:"The Greek Freak is?",opts:["Nikola Joki\u0107","Luka Don\u010di\u0107","Giannis Antetokounmpo","Rudy Gobert"],ans:2},
+  {d:2,q:"Triple-double means?",opts:["3 three-pointers","Double digits in 3 stat categories in one game","3 fouls","3 consecutive wins"],ans:1},
+  {d:2,q:"Pick and roll is?",opts:["Defensive play","Screener sets pick then rolls to basket","A foul","Inbound play"],ans:1},
+  {d:2,q:"Height of NBA basket from floor?",opts:["8 ft","9 ft","10 ft","11 ft"],ans:2},
+  {d:2,q:"2023 NBA Championship winner?",opts:["Golden State","Boston Celtics","Denver Nuggets","Miami Heat"],ans:2},
+  {d:2,q:"A fast break is?",opts:["Quick timeout","Attacking rapidly before defense is set","A foul","Buzzer beater"],ans:1},
+  {d:3,q:"Most NBA MVP awards?",opts:["LeBron James","Michael Jordan","Kareem Abdul-Jabbar","Bill Russell"],ans:2},
+  {d:3,q:"Triangle offense is?",opts:["Zone defense","Offensive system using spacing and movement","Press defense","Pick and roll variant"],ans:1},
+  {d:3,q:"Personal fouls before fouling out in NBA?",opts:["4","5","6","7"],ans:2},
+  {d:3,q:"Hack-a-Shaq strategy is?",opts:["Three-point play","Intentionally fouling a bad free throw shooter","A dunk","Defensive play"],ans:1},
+  {d:3,q:"Most triple-doubles in NBA history?",opts:["Magic Johnson","Jason Kidd","Oscar Robertson","Russell Westbrook"],ans:3},
+  {d:3,q:"NBA court dimensions?",opts:["84x44 ft","94x50 ft","100x55 ft","90x48 ft"],ans:1},
+  {d:3,q:"Who invented basketball?",opts:["Michael Jordan","James Naismith","Larry Bird","Bill Russell"],ans:1},
+  {d:3,q:"A charge in basketball is?",opts:["Running foul","Offensive foul ball carrier runs into set defender","Blocking foul","Technical foul"],ans:1},
+  {d:3,q:"Team timeouts in regulation NBA game?",opts:["4","5","6","7"],ans:2},
+  {d:3,q:"Defensive 3-second rule violation?",opts:["Guarding anyone","Touching ball","Looking at hoop","Calling timeout"],ans:0},
+  {d:3,q:"Stephen Curry revolutionised?",opts:["Dunking","Three-point shooting volume and range","Post play","Passing"],ans:1},
+  {d:3,q:"Isolation iso in basketball is?",opts:["Zone defense","One player cleared to face defender 1-on-1","Full court press","Pick and roll"],ans:1},
+  {d:3,q:"Who scored 100 points in a single NBA game?",opts:["Michael Jordan","Kobe Bryant","Wilt Chamberlain","LeBron James"],ans:2},
+  {d:3,q:"NBA franchise with longest championship drought?",opts:["Sacramento Kings","Minnesota Timberwolves","Charlotte Hornets","LA Clippers"],ans:0},
+  {d:3,q:"Offensive 3-second rule: attacker can't stay in the paint for?",opts:["3+ seconds","5+ seconds","2+ seconds","10+ seconds"],ans:0},
+],
+};
+
+const CATS=[
+  {id:'dsa',name:'DSA',icon:'\uD83C\uDF32',desc:'Data Structures & Algorithms — progressive difficulty',badge:'DS+Algo',bc:'cb-blue',qKey:'dsa',subs:null,progressive:true},
+  {id:'aptitude',name:'Aptitude & Logic',icon:'\uD83E\uDDE0',desc:'Logical · Quantitative · Puzzle',badge:'Aptitude',bc:'cb-purple',qKey:null,subs:[
+    {id:'apt_logical',label:'\uD83D\uDD0D Logical Reasoning',desc:'Patterns, sequences, directions'},
+    {id:'apt_quant',label:'\uD83D\uDCD0 Quantitative',desc:'Numbers, percentages, algebra'},
+    {id:'apt_puzzle',label:'\uD83E\uDDE9 Puzzle-Based',desc:'Brain teasers & lateral thinking'},
+  ],progressive:true},
+  {id:'programming',name:'Programming',icon:'\uD83D\uDCBB',desc:'C · C++ · Java · Python',badge:'Code',bc:'cb-purple',qKey:null,subs:[
+    {id:'prog_c',label:'\u00A9 C Language',desc:'Pointers, memory, syntax'},
+    {id:'prog_cpp',label:'\u2295 C++',desc:'OOP, STL, templates'},
+    {id:'prog_java',label:'\u2615 Java',desc:'JVM, collections, OOP'},
+    {id:'prog_python',label:'\uD83D\uDC0D Python',desc:'Decorators, generators, OOP'},
+  ],progressive:true},
+  {id:'gk',name:'General Knowledge',icon:'\uD83C\uDF10',desc:'Science, history & world affairs',badge:'GK',bc:'cb-green',qKey:'gk',subs:null,progressive:true},
+  {id:'sports',name:'Sports',icon:'\uD83C\uDFC6',desc:'Cricket · Football · Basketball',badge:'Sports',bc:'cb-orange',qKey:null,subs:[
+    {id:'sport_cricket',label:'\uD83C\uDFCF Cricket',desc:'IPL, World Cup & rules'},
+    {id:'sport_football',label:'\u26BD Football',desc:'FIFA, clubs & rules'},
+    {id:'sport_basketball',label:'\uD83C\uDFC0 Basketball',desc:'NBA, rules & records'},
+  ],progressive:false},
+];
+
+const LETTERS=['A','B','C','D'];
+const COLS=['#00d4ff','#7c3aed','#ff6b35','#00ff9d','#ffd700'];
+const SHARED_LB_KEY='qlb_shared_v5';
+const LOCAL_USED_KEY='qlb_used_v5';
+
+let ST={
+  name:'',catId:null,subCatId:null,
+  questions:[],currentQ:0,answers:[],score:0,
+  currentDiff:1,timerVal:15,timerInt:null,
+  startTime:0,endTime:0,
+  cheatWarnings:0,isQuizActive:false,
+  lb:[], // shared lb loaded from storage
+  lbFilter:'all',
+  usedIds:JSON.parse(localStorage.getItem(LOCAL_USED_KEY)||'{}'),
+  chartInstances:{},
+  modalIdx:null,
+  theme: localStorage.getItem('qlb_theme') || 'dark',
+};
+
+// ============================================================
+// THEME TOGGLE
+// ============================================================
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  ST.theme = t;
+  localStorage.setItem('qlb_theme', t);
+  const icon = document.getElementById('theme-icon');
+  const label = document.getElementById('theme-label');
+  if (t === 'dark') { icon.textContent = '☀'; label.textContent = 'LIGHT'; }
+  else { icon.textContent = '☽'; label.textContent = 'DARK'; }
+  // Refresh charts if analytics is visible
+  const sec = document.getElementById('sec-analytics');
+  if(sec && sec.classList.contains('active')) renderAnalytics();
+}
+function toggleTheme() { applyTheme(ST.theme === 'dark' ? 'light' : 'dark'); }
+
+// ============================================================
+// SHARED LEADERBOARD via window.storage
+// ============================================================
+function setSyncStatus(state, msg) {
+  const el = document.getElementById('sync-indicator');
+  if (!el) return;
+  el.className = 'sync-status ' + (state==='ok'?'sync-ok':state==='err'?'sync-err':'sync-loading');
+  el.textContent = msg;
+}
+
+async function loadSharedLb() {
+  setSyncStatus('loading', '↻ SYNCING');
+  try {
+    const result = await window.storage.get(SHARED_LB_KEY, true);
+    if (result && result.value) {
+      ST.lb = JSON.parse(result.value);
+    } else {
+      ST.lb = [];
+    }
+    setSyncStatus('ok', '✓ SYNCED');
+  } catch(e) {
+    // If storage not available, fall back to localStorage
+    ST.lb = JSON.parse(localStorage.getItem('qlb_v4') || '[]');
+    setSyncStatus('err', '⚠ LOCAL');
+  }
+  renderLbFilters();
+  renderLeaderboard();
+}
+
+async function saveSharedLb() {
+  try {
+    await window.storage.set(SHARED_LB_KEY, JSON.stringify(ST.lb), true);
+    setSyncStatus('ok', '✓ SAVED');
+  } catch(e) {
+    localStorage.setItem('qlb_v4', JSON.stringify(ST.lb));
+    setSyncStatus('err', '⚠ LOCAL');
+  }
+}
+
+async function clearAllLb() {
+  if (!confirm('Clear ALL leaderboard entries globally? This affects all players.')) return;
+  ST.lb = [];
+  await saveSharedLb();
+  renderLbFilters();
+  renderLeaderboard();
+}
+
+// ============================================================
+// ANTI-CHEAT
+// ============================================================
+document.addEventListener('visibilitychange',()=>{if(ST.isQuizActive&&document.visibilityState==='hidden')handleCheat();});
+window.addEventListener('blur',()=>{if(ST.isQuizActive)handleCheat();});
+
+function handleCheat(){
+  clearInterval(ST.timerInt);
+  ST.cheatWarnings++;
+  const ov=document.getElementById('cheat-overlay');
+  ov.classList.add('show');
+  if(ST.cheatWarnings>=3){
+    document.getElementById('cheat-big-text').textContent='\u26D4 AUTO-SUBMIT!';
+    document.getElementById('cheat-title-text').textContent='3RD VIOLATION \u2014 QUIZ SUBMITTED';
+    document.getElementById('cheat-warn').textContent='You have been auto-submitted. Your result has been saved.';
+    document.getElementById('btn-resume-cheat').style.display='none';
+    setTimeout(()=>{ov.classList.remove('show');ST.isQuizActive=false;finishQuiz();},2500);
+  } else {
+    document.getElementById('cheat-big-text').textContent='\u26A0 WARNING!';
+    document.getElementById('cheat-title-text').textContent='FOCUS VIOLATION DETECTED';
+    document.getElementById('cheat-warn').textContent=`WARNING ${ST.cheatWarnings} OF 2 \u2014 Third violation AUTO-SUBMITS the quiz immediately.`;
+    document.getElementById('btn-resume-cheat').style.display='block';
+  }
+}
+function resumeFromCheat(){
+  document.getElementById('cheat-overlay').classList.remove('show');
+  if(!document.getElementById('btn-next').classList.contains('show'))startTimer();
+}
+
+// ============================================================
+// QUESTION PICKING
+// ============================================================
+function pickQuestions(key,progressive){
+  const bank=BANKS[key]||[];
+  const used=ST.usedIds[key]||[];
+  const shuf=a=>[...a].sort(()=>Math.random()-0.5);
+  let pool=bank.map((q,i)=>({...q,origIdx:i})).filter(q=>!used.includes(q.origIdx));
+  if(pool.length<10)pool=bank.map((q,i)=>({...q,origIdx:i}));
+  let final;
+  if(progressive){
+    const e=shuf(pool.filter(q=>q.d===1));
+    const m=shuf(pool.filter(q=>q.d===2));
+    const h=shuf(pool.filter(q=>q.d===3));
+    final=[...e.slice(0,3),...m.slice(0,4),...h.slice(0,3)];
+    const ps=new Set(final.map(q=>q.origIdx));
+    const ex=shuf(pool.filter(q=>!ps.has(q.origIdx)));
+    while(final.length<10&&ex.length)final.push(ex.shift());
+  } else {
+    final=shuf(pool).slice(0,10);
+  }
+  const newUsed=[...new Set([...used,...final.map(q=>q.origIdx)])];
+  ST.usedIds[key]=newUsed.length>=bank.length?[]:newUsed;
+  localStorage.setItem(LOCAL_USED_KEY,JSON.stringify(ST.usedIds));
+  return final.slice(0,10);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init(){
+  applyTheme(ST.theme);
+  renderCats();
+  loadSharedLb();
+}
+
+function renderCats(){
+  document.getElementById('cat-grid').innerHTML=CATS.map(c=>`
+    <div class="cat-card" id="cc-${c.id}" onclick="pickCat('${c.id}')">
+      <span class="cat-badge ${c.bc}">${c.badge}</span>
+      <span class="cat-icon">${c.icon}</span>
+      <div class="cat-name">${c.name}</div>
+      <div class="cat-desc">${c.desc}</div>
+    </div>`).join('');
+}
+
+function pickCat(id){
+  ST.catId=id;ST.subCatId=null;
+  document.querySelectorAll('.cat-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('cc-'+id).classList.add('selected');
+  const cat=CATS.find(c=>c.id===id);
+  const panel=document.getElementById('subcat-panel');
+  if(cat.subs){
+    document.getElementById('subcat-title').textContent=`\u2014 CHOOSE ${cat.name.toUpperCase()} TOPIC \u2014`;
+    document.getElementById('subcat-grid').innerHTML=cat.subs.map(s=>`
+      <button class="subcat-btn" id="sb-${s.id}" onclick="pickSub('${s.id}')">${s.label}</button>`).join('');
+    panel.classList.add('show');
+  } else {
+    panel.classList.remove('show');
+    ST.subCatId=cat.qKey;
+  }
+  updateStartBtn();
+}
+
+function pickSub(id){
+  ST.subCatId=id;
+  document.querySelectorAll('.subcat-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sb-'+id).classList.add('active');
+  updateStartBtn();
+}
+
+function updateStartBtn(){
+  const nm=document.getElementById('player-name').value.trim();
+  ST.name=nm;
+  const cat=CATS.find(c=>c.id===ST.catId);
+  const needSub=cat&&cat.subs;
+  document.getElementById('btn-start').disabled=!(nm.length>=2&&ST.catId&&(needSub?ST.subCatId:true));
+}
+
+function showTab(t){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+t).classList.add('active');
+  const map={home:0,quiz:1,results:2,leaderboard:3,analytics:4};
+  const btns=document.querySelectorAll('.tab-btn');
+  if(btns[map[t]])btns[map[t]].classList.add('active');
+  if(t==='leaderboard'){renderLbFilters();renderLeaderboard();}
+  if(t==='analytics')renderAnalytics();
+}
+
+function startQuiz(){
+  const cat=CATS.find(c=>c.id===ST.catId);
+  const key=ST.subCatId||cat.qKey;
+  ST.questions=pickQuestions(key,cat.progressive);
+  if(!ST.questions.length){alert('No questions available.');return;}
+  ST.currentQ=0;ST.answers=[];ST.score=0;ST.currentDiff=1;
+  ST.cheatWarnings=0;ST.startTime=Date.now();ST.isQuizActive=true;
+  document.getElementById('btn-resume-cheat').style.display='block';
+  const sub=cat.subs?(cat.subs.find(s=>s.id===ST.subCatId)||{label:cat.name}):{label:cat.name};
+  document.getElementById('quiz-subject-label').textContent=cat.icon+' '+sub.label.replace(/^[^\w\u00C0-\u024F(]+/,'').toUpperCase();
+  document.getElementById('tab-quiz').style.display='block';
+  showTab('quiz');renderQ();
+}
+
+const DL={1:'EASY',2:'MEDIUM',3:'HARD'};
+const DC={1:'diff-easy',2:'diff-medium',3:'diff-hard'};
+
+function renderQ(){
+  const q=ST.questions[ST.currentQ];
+  const tot=ST.questions.length;
+  document.getElementById('quiz-progress-text').textContent=`Question ${ST.currentQ+1} / ${tot}`;
+  document.getElementById('progress-fill').style.width=((ST.currentQ/tot)*100)+'%';
+  document.getElementById('q-number').textContent=`QUESTION ${String(ST.currentQ+1).padStart(2,'0')}`;
+  const db=document.getElementById('q-diff-badge');
+  db.textContent=DL[q.d];db.className='diff-label '+DC[q.d];
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('options-grid').innerHTML=q.opts.map((o,i)=>`
+    <button class="option-btn" id="opt-${i}" onclick="pickAns(${i})">
+      <span class="option-letter">${LETTERS[i]}</span><span>${o}</span>
+    </button>`).join('');
+  document.getElementById('feedback-bar').className='feedback-bar';
+  document.getElementById('btn-next').className='btn-next';
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(ST.timerInt);ST.timerVal=15;updateTimer(15);
+  ST.timerInt=setInterval(()=>{ST.timerVal--;updateTimer(ST.timerVal);if(ST.timerVal<=0){clearInterval(ST.timerInt);timeOut();}},1000);
+}
+function updateTimer(v){
+  document.getElementById('timer-arc').style.strokeDashoffset=182-(v/15)*182;
+  document.getElementById('timer-count').textContent=v;
+  const c=v>8?'var(--green)':v>4?'var(--yellow)':'var(--red)';
+  document.getElementById('timer-arc').style.stroke=c;
+  document.getElementById('timer-count').style.color=c;
+}
+function timeOut(){
+  disableOpts();
+  const q=ST.questions[ST.currentQ];
+  document.getElementById('opt-'+q.ans).classList.add('correct');
+  const fb=document.getElementById('feedback-bar');
+  fb.className='feedback-bar wrong-fb show';
+  fb.innerHTML=`\u23F1 TIME'S UP! Correct: <strong style="margin-left:6px">${q.opts[q.ans]}</strong>`;
+  ST.answers.push({selected:-1,correct:q.ans,tl:0,diff:q.d});
+  ST.currentDiff=Math.max(1,ST.currentDiff-1);adjustNextDiff();
+  document.getElementById('btn-next').className='btn-next show';
+}
+function pickAns(i){
+  clearInterval(ST.timerInt);disableOpts();
+  const q=ST.questions[ST.currentQ];
+  const ok=i===q.ans;
+  ST.answers.push({selected:i,correct:q.ans,tl:ST.timerVal,diff:q.d});
+  if(ok){
+    document.getElementById('opt-'+i).classList.add('correct');ST.score++;
+    const fb=document.getElementById('feedback-bar');
+    fb.className='feedback-bar correct-fb show';fb.innerHTML='\u2713 CORRECT! +10 points';
+    ST.currentDiff=Math.min(3,ST.currentDiff+1);
+  } else {
+    document.getElementById('opt-'+i).classList.add('selected-wrong');
+    document.getElementById('opt-'+q.ans).classList.add('correct');
+    const fb=document.getElementById('feedback-bar');
+    fb.className='feedback-bar wrong-fb show';
+    fb.innerHTML=`\u2717 WRONG. Correct: <strong style="margin-left:6px">${q.opts[q.ans]}</strong>`;
+    ST.currentDiff=Math.max(1,ST.currentDiff-1);
+  }
+  adjustNextDiff();
+  document.getElementById('btn-next').className='btn-next show';
+}
+function adjustNextDiff(){
+  const next=ST.currentQ+1;
+  if(next>=ST.questions.length)return;
+  const rem=ST.questions.slice(next);
+  ST.questions=[...ST.questions.slice(0,next),...rem.filter(q=>q.d===ST.currentDiff),...rem.filter(q=>q.d!==ST.currentDiff)];
+}
+function disableOpts(){document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);}
+function nextQuestion(){ST.currentQ++;if(ST.currentQ>=ST.questions.length)finishQuiz();else renderQ();}
+
+async function finishQuiz(){
+  clearInterval(ST.timerInt);ST.isQuizActive=false;ST.endTime=Date.now();
+  const time=Math.round((ST.endTime-ST.startTime)/1000);
+  const tot=ST.questions.length;
+  const pct=Math.round((ST.score/tot)*100);
+  const cat=CATS.find(c=>c.id===ST.catId);
+  const sub=cat.subs?(cat.subs.find(s=>s.id===ST.subCatId)||{label:cat.name}):{label:cat.name};
+  const dispLbl=cat.icon+' '+sub.label.replace(/^[^\w\u00C0-\u024F(]+/,'');
+  // Mark previous me entries as not me
+  ST.lb.forEach(e=>e.isMe=false);
+  const questionLog=ST.questions.map((q,i)=>{
+    const a=ST.answers[i];
+    const ok=a&&a.selected===a.correct;
+    const to=a&&a.selected===-1;
+    return {q:q.q,ok,to,correct:q.opts[q.ans],yourAns:to?null:(a?q.opts[a.selected]:null),diff:q.d};
+  });
+  ST.lb.push({name:ST.name,catId:ST.catId,subId:ST.subCatId,catName:cat.name,subLbl:dispLbl,score:pct,correct:ST.score,total:tot,time,ts:Date.now(),isMe:true,warnings:ST.cheatWarnings,questionLog});
+  ST.lb.sort((a,b)=>b.score-a.score||a.time-b.time);
+  // Save to shared storage
+  setSyncStatus('loading', '↑ SAVING');
+  await saveSharedLb();
+  showResults(pct,time,tot);
+  if(pct>=80)confetti();
+}
+
+function showResults(pct,time,tot){
+  document.getElementById('tab-results').style.display='block';showTab('results');
+  const arc=document.getElementById('score-arc');
+  const col=pct>=80?'var(--green)':pct>=50?'var(--yellow)':'var(--red)';
+  arc.style.stroke=col;document.getElementById('score-num').style.color=col;
+  setTimeout(()=>{arc.style.transition='stroke-dashoffset 1.5s ease';arc.style.strokeDashoffset=415-(pct/100)*415;},80);
+  animN('score-num',0,pct,1500,v=>v+'%');
+  const ti=pct>=90?['LEGENDARY!','Absolutely flawless!']:pct>=80?['EXCELLENT!','Way above average!']:pct>=60?['GOOD JOB!','Solid performance.']:pct>=40?['NOT BAD','Keep practising!']:["KEEP GOING!","You'll crush it next time!"];
+  document.getElementById('results-title').textContent=ti[0];
+  document.getElementById('results-sub').textContent=ti[1];
+  const missed=tot-ST.score;const avg=(time/tot).toFixed(1);
+  document.getElementById('stats-row').innerHTML=`
+    <div class="stat-chip"><span class="stat-chip-val" style="color:var(--green)">${ST.score}</span><span class="stat-chip-lbl">Correct</span></div>
+    <div class="stat-chip"><span class="stat-chip-val" style="color:var(--red)">${missed}</span><span class="stat-chip-lbl">Wrong</span></div>
+    <div class="stat-chip"><span class="stat-chip-val" style="color:var(--yellow)">${time}s</span><span class="stat-chip-lbl">Total Time</span></div>
+    <div class="stat-chip"><span class="stat-chip-val" style="color:var(--accent)">${avg}s</span><span class="stat-chip-lbl">Avg / Q</span></div>
+    ${ST.cheatWarnings>0?`<div class="stat-chip"><span class="stat-chip-val" style="color:var(--accent2)">${ST.cheatWarnings}</span><span class="stat-chip-lbl">Warnings</span></div>`:''}`;
+  document.getElementById('review-list').innerHTML=ST.questions.map((q,i)=>{
+    const a=ST.answers[i];const ok=a&&a.selected===a.correct;const to=a&&a.selected===-1;
+    return `<div class="review-item">
+      <div class="review-icon">${ok?'\u2705':to?'\u23F1':'\u274C'}</div>
+      <div>
+        <div class="review-q">${q.q}</div>
+        <div class="review-ans">Your answer: <span class="${ok?'hl-green':'hl-red'}">${to?'TIMED OUT':q.opts[a.selected]}</span>
+        ${!ok&&!to?` | Correct: <span class="hl-green">${q.opts[q.ans]}</span>`:''}
+        <span style="margin-left:8px;opacity:0.4">[${DL[q.d]}]</span></div>
+      </div></div>`;
+  }).join('');
+}
+function animN(id,from,to,dur,fmt){
+  const el=document.getElementById(id);const st=performance.now();
+  (function step(now){const t=Math.min((now-st)/dur,1);el.textContent=fmt(Math.round(from+(to-from)*t));if(t<1)requestAnimationFrame(step);})(performance.now());
+}
+function retryQuiz(){showTab('home');}
+
+function renderLbFilters(){
+  const filters=[{id:'all',lbl:'All'},...CATS.map(c=>({id:c.id,lbl:c.icon+' '+c.name}))];
+  document.getElementById('lb-filters').innerHTML=filters.map(f=>
+    `<button class="lb-filter ${f.id===ST.lbFilter?'active':''}" onclick="setLbFilter('${f.id}')">${f.lbl}</button>`).join('');
+}
+function setLbFilter(id){ST.lbFilter=id;renderLbFilters();renderLeaderboard();}
+
+function renderLeaderboard(){
+  const body=document.getElementById('lb-body');
+  let rows=[...ST.lb];
+  if(ST.lbFilter!=='all')rows=rows.filter(e=>e.catId===ST.lbFilter);
+  rows.sort((a,b)=>b.score-a.score||a.time-b.time);
+  if(!rows.length){body.innerHTML='<div class="lb-empty">No entries yet for this category.<br>Complete a quiz to appear here! \uD83D\uDE80</div>';return;}
+  body.innerHTML=rows.map((e,i)=>{
+    const realIdx=ST.lb.indexOf(e);
+    const rc=i===0?'top-1':i===1?'top-2':i===2?'top-3':'';
+    const rk=i===0?'r1':i===1?'r2':i===2?'r3':'rx';
+    const ri=i===0?'\uD83E\uDD47':i===1?'\uD83E\uDD48':i===2?'\uD83E\uDD49':`#${i+1}`;
+    const sc=e.score>=80?'var(--green)':e.score>=50?'var(--yellow)':'var(--red)';
+    const m=Math.floor(e.time/60),s=e.time%60;
+    const ts=m>0?`${m}m ${s}s`:`${e.time}s`;
+    return `<div class="lb-row ${rc} ${e.isMe?'me':''}" onclick="openLbModal(${realIdx})">
+      <div class="lb-rank ${rk}">${ri}</div>
+      <div><div class="lb-name-cell">${e.name}${e.isMe?'<span class="lb-you">YOU</span>':''}${e.warnings>0?`<span style="font-family:'Space Mono',monospace;font-size:0.44rem;color:var(--accent2);margin-left:4px">\u26A0${e.warnings}</span>`:''}</div></div>
+      <div class="lb-cat">${e.subLbl||e.catName||e.catId}</div>
+      <div class="lb-score-cell" style="color:${sc}">${e.score}%</div>
+      <div class="lb-time-cell">${ts}</div>
+      <div><button class="lb-del" onclick="event.stopPropagation();deleteLbEntry(${realIdx})" title="Delete">\u2715</button></div>
+    </div>`;
+  }).join('');
+}
+
+async function deleteLbEntry(idx){
+  if(!confirm('Delete this leaderboard entry?'))return;
+  ST.lb.splice(idx,1);
+  await saveSharedLb();
+  renderLbFilters();renderLeaderboard();
+}
+
+function openLbModal(idx){
+  ST.modalIdx=idx;const e=ST.lb[idx];if(!e)return;
+  document.getElementById('modal-title').textContent='\uD83D\uDCCB '+e.name+' \u2014 Profile';
+  document.getElementById('mtab-details').classList.add('active');
+  document.getElementById('mtab-history').classList.remove('active');
+  renderModalDetails(idx);
+  document.getElementById('lb-modal').classList.add('show');
+}
+
+function switchModalTab(tab){
+  document.getElementById('mtab-details').classList.toggle('active', tab==='details');
+  document.getElementById('mtab-history').classList.toggle('active', tab==='history');
+  if(tab==='details') renderModalDetails(ST.modalIdx);
+  else renderModalHistory(ST.modalIdx);
+}
+
+function renderModalDetails(idx){
+  const e=ST.lb[idx];if(!e)return;
+  const m=Math.floor(e.time/60),s=e.time%60;
+  const ts=m>0?`${m}m ${s}s`:`${e.time}s`;
+  const sc=e.score>=80?'var(--green)':e.score>=50?'var(--yellow)':'var(--red)';
+  const date=new Date(e.ts).toLocaleString();
+  const allAttempts=ST.lb.filter(x=>x.name===e.name);
+  const bestScore=Math.max(...allAttempts.map(x=>x.score));
+  const avgScore=Math.round(allAttempts.reduce((a,x)=>a+x.score,0)/allAttempts.length);
+  document.getElementById('modal-body').innerHTML=`
+    <div class="lb-detail-row"><span class="lb-detail-key">Name</span><span class="lb-detail-val">${e.name}</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Category</span><span class="lb-detail-val">${e.subLbl||e.catName||e.catId}</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Score</span><span class="lb-detail-val" style="color:${sc}">${e.score}%</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Correct</span><span class="lb-detail-val" style="color:var(--green)">${e.correct} / ${e.total}</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Wrong</span><span class="lb-detail-val" style="color:var(--red)">${e.total-e.correct}</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Time Taken</span><span class="lb-detail-val">${ts}</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Avg / Question</span><span class="lb-detail-val">${(e.time/e.total).toFixed(1)}s</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Cheat Warnings</span><span class="lb-detail-val" style="color:${e.warnings>0?'var(--accent2)':'var(--green)'}">${e.warnings||0}</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Total Attempts (this name)</span><span class="lb-detail-val" style="color:var(--accent)">${allAttempts.length}</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Personal Best</span><span class="lb-detail-val" style="color:var(--yellow)">${bestScore}%</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Overall Avg</span><span class="lb-detail-val" style="color:var(--accent)">${avgScore}%</span></div>
+    <div class="lb-detail-row"><span class="lb-detail-key">Submitted</span><span class="lb-detail-val" style="font-size:0.7rem;font-family:'Space Mono',monospace;color:var(--muted)">${date}</span></div>`;
+}
+
+function renderModalHistory(idx){
+  const e=ST.lb[idx];if(!e)return;
+  const all=ST.lb.filter(x=>x.name===e.name).slice().sort((a,b)=>b.ts-a.ts);
+  if(!all.length){document.getElementById('modal-body').innerHTML='<div style="color:var(--muted);font-family:Space Mono,monospace;font-size:.7rem;padding:20px 0;text-align:center">No history found.</div>';return;}
+  let html='';
+  all.forEach((attempt)=>{
+    const sc=attempt.score>=80?'var(--green)':attempt.score>=50?'var(--yellow)':'var(--red)';
+    const m=Math.floor(attempt.time/60),s=attempt.time%60;
+    const ts=m>0?`${m}m ${s}s`:`${attempt.time}s`;
+    const date=new Date(attempt.ts).toLocaleString();
+    const correct=attempt.correct||0;
+    const wrong=(attempt.total||10)-correct;
+    let qHtml='';
+    if(attempt.questionLog&&attempt.questionLog.length){
+      qHtml=`<div class="hist-q-list">`+attempt.questionLog.map(q=>{
+        const cls=q.ok?'hq-ok':q.to?'hq-to':'hq-wrong';
+        const icon=q.ok?'\u2705':q.to?'\u23F1':'\u274C';
+        const ans=q.ok?'':(q.to?` \u2192 TIMED OUT`:(` \u2192 Correct: ${q.correct}`));
+        return `<div class="hist-q-item ${cls}">${icon} <span>${q.q}${ans}</span></div>`;
+      }).join('')+`</div>`;
+    }
+    html+=`<div class="hist-card">
+      <div class="hist-card-top">
+        <div><div class="hist-cat">${attempt.subLbl||attempt.catName||attempt.catId} · ${date}</div></div>
+        <div class="hist-score" style="color:${sc}">${attempt.score}%</div>
+      </div>
+      <div class="hist-meta">
+        <div class="hist-meta-item">✅ Correct: <b style="color:var(--green)">${correct}</b></div>
+        <div class="hist-meta-item">❌ Wrong: <b style="color:var(--red)">${wrong}</b></div>
+        <div class="hist-meta-item">⏱ Time: <b>${ts}</b></div>
+        <div class="hist-meta-item">⚡ Avg/Q: <b>${(attempt.time/attempt.total).toFixed(1)}s</b></div>
+        ${attempt.warnings>0?`<div class="hist-meta-item">⚠ Warnings: <b style="color:var(--accent2)">${attempt.warnings}</b></div>`:''}
+      </div>
+      ${qHtml}
+    </div>`;
+  });
+  document.getElementById('modal-body').innerHTML=html;
+}
+function closeLbModal(){document.getElementById('lb-modal').classList.remove('show');ST.modalIdx=null;}
+async function deleteFromModal(){
+  if(ST.modalIdx===null)return;
+  if(!confirm('Delete this entry permanently?'))return;
+  ST.lb.splice(ST.modalIdx,1);
+  await saveSharedLb();
+  closeLbModal();renderLbFilters();renderLeaderboard();
+}
+document.getElementById('lb-modal').addEventListener('click',function(e){if(e.target===this)closeLbModal();});
+
+// ============================================================
+// WRITTEN ANALYSIS
+// ============================================================
+function renderWrittenAnalysis(catStats, overallAvg) {
+  const container = document.getElementById('written-analysis-section');
+  const attempted = catStats.filter(s => s.count > 0);
+
+  if (attempted.length === 0) {
+    container.innerHTML = `
+      <div class="written-analysis">
+        <div class="wa-header">
+          <span class="wa-icon">📝</span>
+          <div>
+            <div class="wa-title">YOUR PERFORMANCE REPORT</div>
+            <div class="wa-subtitle">Personalised written analysis based on your quiz history</div>
+          </div>
+        </div>
+        <div class="wa-no-data">
+          <span class="wa-no-data-icon">🎯</span>
+          <div class="wa-no-data-title">NO DATA YET</div>
+          <div class="wa-no-data-msg">Complete at least one quiz to unlock your<br>personalised written performance report.<br><br>Your strengths and weaknesses will appear here.</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const strong = catStats.filter(s => s.count > 0 && s.avg >= 75).sort((a,b) => b.avg - a.avg);
+  const average = catStats.filter(s => s.count > 0 && s.avg >= 50 && s.avg < 75).sort((a,b) => b.avg - a.avg);
+  const weak = catStats.filter(s => s.count > 0 && s.avg < 50).sort((a,b) => a.avg - b.avg);
+  const untried = catStats.filter(s => s.count === 0);
+
+  let overallClass, overallLabel, overallIcon;
+  if (overallAvg >= 80) { overallClass='excellent'; overallLabel='EXCELLENT PERFORMER'; overallIcon='🏆'; }
+  else if (overallAvg >= 65) { overallClass='good'; overallLabel='GOOD PERFORMER'; overallIcon='⭐'; }
+  else if (overallAvg >= 45) { overallClass='average'; overallLabel='AVERAGE PERFORMER'; overallIcon='📈'; }
+  else { overallClass='weak'; overallLabel='NEEDS IMPROVEMENT'; overallIcon='💪'; }
+
+  const lines = [];
+  if (strong.length > 0 && weak.length === 0) {
+    lines.push({icon:'🌟', text:`<b class="wc-green">Great news!</b> You are performing strongly across all categories you have attempted. Your overall average score is <b class="wc-green">${overallAvg}%</b>, which places you in the <b class="wc-accent">top tier</b> of quiz performers.`});
+  } else if (weak.length > 0) {
+    lines.push({icon:'📊', text:`Your overall average score across all attempted categories is <b class="wc-yellow">${overallAvg}%</b>. While you have some strong areas, there are categories that need focused attention.`});
+  } else {
+    lines.push({icon:'📊', text:`Your overall average score is <b class="wc-accent">${overallAvg}%</b>. You have attempted ${attempted.length} category${attempted.length > 1 ? 'ies' : 'y'} so far. Here is a full breakdown of your performance.`});
+  }
+  if (strong.length > 0) {
+    const names = strong.map(s => `<b class="wc-green">${s.icon} ${s.name} (${s.avg}%)</b>`).join(', ');
+    if (strong.length === 1) {
+      lines.push({icon:'💪', text:`You are <b class="wc-green">strong in ${strong[0].icon} ${strong[0].name}</b> with an average score of <b class="wc-green">${strong[0].avg}%</b>. ${strong[0].avg >= 90 ? 'This is an outstanding result — you clearly have excellent mastery here.' : strong[0].avg >= 80 ? 'This is well above average. Keep up the great work!' : 'This is a solid performance. Push for 80%+ to reach mastery level.'}`});
+    } else {
+      lines.push({icon:'💪', text:`You are performing <b class="wc-green">well in multiple areas</b>: ${names}. These are your strongest subjects — you clearly have good grasp of the concepts covered here.`});
+    }
+  }
+  if (average.length > 0) {
+    average.forEach(s => {
+      lines.push({icon:'⚡', text:`Your performance in <b class="wc-yellow">${s.icon} ${s.name}</b> is <b class="wc-yellow">average at ${s.avg}%</b>. You have a basic understanding but there is clear room for improvement. Focus on practising medium to hard difficulty questions in this category.`});
+    });
+  }
+  if (weak.length > 0) {
+    weak.forEach(s => {
+      const severity = s.avg < 30 ? 'critically weak' : s.avg < 40 ? 'very weak' : 'weak';
+      const advice = s.avg < 30 ? 'We strongly recommend starting from the basics and working your way up using Easy difficulty first.' : s.avg < 40 ? 'Start with Easy questions to build confidence, then gradually move to Medium difficulty.' : 'Review core concepts and attempt more Medium difficulty questions to improve your score.';
+      lines.push({icon:'⚠️', text:`You are <b class="wc-red">${severity} in ${s.icon} ${s.name}</b> with an average of only <b class="wc-red">${s.avg}%</b>. ${advice}`});
+    });
+  }
+  if (untried.length > 0) {
+    const untriedNames = untried.map(s => `${s.icon} ${s.name}`).join(', ');
+    lines.push({icon:'🔍', text:`You have <b class="wc-muted">not yet attempted</b> the following ${untried.length > 1 ? 'categories' : 'category'}: <b class="wc-muted">${untriedNames}</b>. Exploring new categories will give you a more complete picture of your overall knowledge.`});
+  }
+  if (weak.length > 0) {
+    const worstSubject = weak[0];
+    lines.push({icon:'🎯', text:`<b class="wc-accent">Recommendation:</b> Your most urgent priority should be <b class="wc-red">${worstSubject.icon} ${worstSubject.name}</b>. Set a goal to score above 60% in this category before your next quiz session.`});
+  } else if (average.length > 0) {
+    const targetSubject = average[average.length - 1];
+    lines.push({icon:'🎯', text:`<b class="wc-accent">Recommendation:</b> Focus on pushing <b class="wc-yellow">${targetSubject.icon} ${targetSubject.name}</b> from average to strong. Aim for 75%+ in your next attempt.`});
+  } else {
+    lines.push({icon:'🎯', text:`<b class="wc-accent">Keep going!</b> You are excelling across all attempted categories. Challenge yourself with Hard difficulty mode and try new categories to keep improving.`});
+  }
+
+  const subjRows = catStats.map(s => {
+    if (s.count === 0) return `<div class="wa-subject-row"><div class="wa-subj-icon">${s.icon}</div><div class="wa-subj-name">${s.name}</div><div class="wa-subj-verdict" style="color:var(--muted)">Not attempted yet</div><div class="wa-subj-pct" style="color:var(--muted)">—</div></div>`;
+    const col = s.avg >= 75 ? 'var(--green)' : s.avg >= 50 ? 'var(--yellow)' : 'var(--red)';
+    const verdict = s.avg >= 80 ? '💪 STRONG' : s.avg >= 65 ? '⭐ GOOD' : s.avg >= 50 ? '⚡ AVERAGE' : s.avg >= 35 ? '⚠️ WEAK' : '🔴 VERY WEAK';
+    return `<div class="wa-subject-row"><div class="wa-subj-icon">${s.icon}</div><div class="wa-subj-name">${s.name}</div><div class="wa-subj-verdict" style="color:${col}">${verdict}</div><div class="wa-subj-pct" style="color:${col}">${s.avg}%</div></div>`;
+  }).join('');
+
+  const tips = [];
+  if (weak.length > 0) tips.push({cls:'tip-red', label:'🔴 WEAK AREAS', body:`Struggling in: ${weak.map(s=>s.icon+' '+s.name).join(', ')}. Dedicate extra time here. Start with Easy difficulty.`});
+  if (strong.length > 0) tips.push({cls:'tip-green', label:'🟢 STRONG AREAS', body:`Excelling in: ${strong.map(s=>s.icon+' '+s.name).join(', ')}. Keep practising at Hard difficulty to maintain your lead.`});
+  if (average.length > 0) tips.push({cls:'tip-yellow', label:'🟡 BORDERLINE', body:`Need more attention: ${average.map(s=>s.icon+' '+s.name).join(', ')}. One focused session per topic can push you into the strong zone.`});
+  if (untried.length > 0) tips.push({cls:'tip-blue', label:'🔵 UNEXPLORED', body:`Haven't tried: ${untried.map(s=>s.icon+' '+s.name).join(', ')}. Exploring new categories is the fastest way to grow.`});
+
+  container.innerHTML = `
+    <div class="written-analysis">
+      <div class="wa-header"><span class="wa-icon">📝</span><div><div class="wa-title">YOUR PERFORMANCE REPORT</div><div class="wa-subtitle">Personalised written analysis · Updated after every quiz</div></div></div>
+      <div class="wa-overall-badge ${overallClass}">${overallIcon} ${overallLabel} — ${overallAvg}% Overall Average</div>
+      <div class="wa-report-box">${lines.map(l=>`<div class="wa-report-line"><div class="wa-line-icon">${l.icon}</div><div class="wa-line-text">${l.text}</div></div>`).join('')}</div>
+      <div class="wa-divider"></div>
+      <div style="font-family:'Orbitron',monospace;font-size:0.62rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">Subject-by-Subject Verdict</div>
+      <div class="wa-report-box" style="padding:10px 16px">${subjRows}</div>
+      ${tips.length>0?`<div class="wa-divider"></div><div style="font-family:'Orbitron',monospace;font-size:0.62rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">Action Plan</div><div class="wa-tips-grid">${tips.map(t=>`<div class="wa-tip ${t.cls}"><div class="wa-tip-label">${t.label}</div><div class="wa-tip-body">${t.body}</div></div>`).join('')}</div>`:''}
+    </div>`;
+}
+
+// ============================================================
+// ANALYTICS
+// ============================================================
+function renderAnalytics(){
+  const lb=ST.lb;const tot=lb.length;
+  const avg=tot?Math.round(lb.reduce((a,b)=>a+b.score,0)/tot):0;
+  const best=tot?Math.max(...lb.map(e=>e.score)):0;
+  const avgT=tot?Math.round(lb.reduce((a,b)=>a+b.time,0)/tot):0;
+  const perfect=lb.filter(e=>e.score===100).length;
+  document.getElementById('an-grid').innerHTML=`
+    <div class="an-card"><div class="ac-lbl">TOTAL QUIZZES</div><div class="ac-val" style="color:var(--accent)">${tot}</div><div class="ac-ch" style="color:var(--muted)">All submissions</div></div>
+    <div class="an-card"><div class="ac-lbl">AVERAGE SCORE</div><div class="ac-val" style="color:${avg>=70?'var(--green)':avg>=50?'var(--yellow)':'var(--red)'}">${avg}%</div><div class="ac-ch ${avg>=60?'up':'dn'}">${avg>=60?'▲ Above 60%':'▼ Below 60%'}</div></div>
+    <div class="an-card"><div class="ac-lbl">BEST SCORE</div><div class="ac-val" style="color:var(--yellow)">${best}%</div><div class="ac-ch" style="color:var(--muted)">All-time record</div></div>
+    <div class="an-card"><div class="ac-lbl">AVG TIME / QUIZ</div><div class="ac-val" style="color:var(--accent2)">${avgT}s</div><div class="ac-ch" style="color:var(--muted)">Per session</div></div>
+    <div class="an-card"><div class="ac-lbl">PERFECT SCORES</div><div class="ac-val" style="color:var(--green)">${perfect}</div><div class="ac-ch" style="color:var(--muted)">100% attempts</div></div>`;
+
+  const catStats=CATS.map((c,i)=>{
+    const ents=lb.filter(e=>e.catId===c.id);
+    const a=ents.length?Math.round(ents.reduce((x,y)=>x+y.score,0)/ents.length):0;
+    return {name:c.name,icon:c.icon,avg:a,count:ents.length,col:COLS[i%COLS.length],id:c.id};
+  });
+
+  renderWrittenAnalysis(catStats, avg);
+
+  const attempted=catStats.filter(s=>s.count>0);
+  let swHtml='';
+  if(attempted.length===0){
+    swHtml=`<div class="sw-insight"><div class="sw-insight-title">🧠 STRENGTH & WEAKNESS ANALYSIS</div><div class="sw-insight-text">Complete at least one quiz to unlock your personalised strength and weakness report.</div></div>`;
+  } else {
+    const sorted=[...attempted].sort((a,b)=>b.avg-a.avg);
+    const best2=sorted[0];
+    const worst=sorted[sorted.length-1];
+    const insights=[];
+    if(best2.avg>=80) insights.push(`✅ You are performing excellently in <b>${best2.icon} ${best2.name}</b> (${best2.avg}%). Keep it up!`);
+    else if(best2.avg>=60) insights.push(`👍 Your strongest area is <b>${best2.icon} ${best2.name}</b> (${best2.avg}%). There is room to improve further.`);
+    if(worst.avg<50&&worst!==best2) insights.push(`⚠ You are weak in <b>${worst.icon} ${worst.name}</b> (${worst.avg}%). Focus more practice here.`);
+    else if(worst.avg<70&&worst!==best2) insights.push(`📚 <b>${worst.icon} ${worst.name}</b> (${worst.avg}%) needs more attention.`);
+    const notTried=catStats.filter(s=>s.count===0);
+    if(notTried.length) insights.push(`🔍 You haven't tried: ${notTried.map(c=>c.icon+' '+c.name).join(', ')}. Explore new categories!`);
+    if(avg>=80) insights.push('🏆 Overall you are an outstanding performer across all categories!');
+    else if(avg>=60) insights.push('🚀 Overall performance is solid. Push for 80%+ in every category.');
+    else if(avg>0) insights.push('💡 Consistent practice across all categories will sharpen your scores significantly.');
+    swHtml=`
+    <div class="sw-section">
+      <div class="sw-title">🧠 STRENGTH & WEAKNESS ANALYSIS</div>
+      <div class="sw-insight">
+        <div class="sw-insight-title">💡 PERSONALISED INSIGHT</div>
+        <div class="sw-insight-text">${insights.join('<br>')}</div>
+      </div>
+      <div class="sw-cards">
+        ${best2?`<div class="sw-card strong"><div class="sw-card-header"><span class="sw-card-icon">${best2.icon}</span><span class="sw-card-label">🏆 STRONGEST AREA</span></div><div class="sw-card-score">${best2.avg}%</div><div class="sw-card-msg">${best2.name} — ${best2.avg>=80?'Excellent! Mastery level.':best2.avg>=60?'Good grasp, keep pushing.':'Your best so far.'}</div></div>`:''}
+        ${worst&&worst!==best2?`<div class="sw-card weak"><div class="sw-card-header"><span class="sw-card-icon">${worst.icon}</span><span class="sw-card-label">⚠ NEEDS WORK</span></div><div class="sw-card-score">${worst.avg}%</div><div class="sw-card-msg">${worst.name} — ${worst.avg<40?'Critical weak spot. Prioritise practice here.':'Below average. More focused attempts will help.'}</div></div>`:''}
+      </div>
+      <div class="sw-badge-row">
+        ${catStats.map(s=>{
+          if(s.count===0) return `<span class="sw-badge none">${s.icon} ${s.name}: Untried</span>`;
+          const cls=s.avg>=80?'good':s.avg>=50?'avg':'bad';
+          const lbl=s.avg>=80?'💪':s.avg>=50?'⚡':'⚠';
+          return `<span class="sw-badge ${cls}">${s.icon} ${s.name}: ${lbl} ${s.avg}%</span>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+  document.getElementById('sw-section-wrap').innerHTML=swHtml;
+
+  ['barChartJs','pieChart'].forEach(id=>{
+    if(ST.chartInstances[id]){ST.chartInstances[id].destroy();delete ST.chartInstances[id];}
+  });
+
+  // Detect dark/light for chart text color
+  const isDark = ST.theme === 'dark';
+  const chartTextColor = isDark ? '#5a7a9a' : '#6b7280';
+  const chartGridColor = isDark ? 'rgba(26,58,92,0.4)' : 'rgba(180,200,220,0.5)';
+
+  document.getElementById('charts-grid').innerHTML=`
+    <div class="chart-card">
+      <div class="chart-title">AVG SCORE BY CATEGORY (BAR CHART)</div>
+      <div class="chart-canvas-wrap"><canvas id="barChartJs"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">QUIZ ATTEMPTS BY CATEGORY (POLAR AREA CHART)</div>
+      <div class="chart-canvas-wrap"><canvas id="pieChart"></canvas></div>
+    </div>`;
+
+  ST.chartInstances['barChartJs']=new Chart(document.getElementById('barChartJs').getContext('2d'),{
+    type:'bar',
+    data:{
+      labels:catStats.map(s=>s.icon+' '+s.name),
+      datasets:[{label:'Avg Score %',data:catStats.map(s=>s.avg),backgroundColor:catStats.map(s=>s.col+'55'),borderColor:catStats.map(s=>s.col),borderWidth:1.5,borderRadius:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw}%`}}},
+      scales:{
+        x:{ticks:{color:chartTextColor,font:{size:9,family:'Space Mono'}},grid:{color:chartGridColor}},
+        y:{min:0,max:100,ticks:{color:chartTextColor,font:{size:9,family:'Space Mono'},callback:v=>v+'%'},grid:{color:chartGridColor}}
+      }
+    }
+  });
+
+  const pieData=catStats.filter(s=>s.count>0);
+  if(pieData.length===0){
+    const ctx=document.getElementById('pieChart').getContext('2d');
+    ctx.fillStyle=chartTextColor;ctx.font='12px Space Mono';ctx.textAlign='center';
+    ctx.fillText('No attempts yet',ctx.canvas.width/2,ctx.canvas.height/2);
+  } else {
+    ST.chartInstances['pieChart']=new Chart(document.getElementById('pieChart').getContext('2d'),{
+      type:'polarArea',
+      data:{
+        labels:pieData.map(s=>s.icon+' '+s.name),
+        datasets:[{data:pieData.map(s=>s.count),backgroundColor:pieData.map(s=>s.col+'99'),borderColor:pieData.map(s=>s.col),borderWidth:1.5}]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        scales:{r:{ticks:{color:chartTextColor,font:{size:9,family:'Space Mono'},backdropColor:'transparent'},grid:{color:chartGridColor},angleLines:{color:chartGridColor}}},
+        plugins:{
+          legend:{position:'bottom',labels:{color:chartTextColor,font:{size:9,family:'Space Mono'},padding:10,boxWidth:11}},
+          tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw} quiz${ctx.raw!==1?'zes':''}`}}
+        }
+      }
+    });
+  }
+
+  const barsH=catStats.map(s=>`
+    <div class="bar-row">
+      <div class="bar-lbl">${s.icon} ${s.name.slice(0,9)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${s.avg}%;background:${s.col}"></div></div>
+      <div class="bar-pct" style="color:${s.col}">${s.avg}%</div>
+    </div>`).join('');
+  const attH=catStats.map(s=>`
+    <div class="bar-row">
+      <div class="bar-lbl">${s.icon} ${s.name.slice(0,9)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(s.count*15,100)}%;background:${s.col};opacity:.75"></div></div>
+      <div class="bar-pct" style="color:${s.col}">${s.count}</div>
+    </div>`).join('');
+  document.getElementById('bar-charts-grid').innerHTML=`
+    <div class="chart-card">
+      <div class="chart-title">AVG SCORE BY CATEGORY</div>
+      <div class="bar-chart-css">${barsH||'<span style="color:var(--muted);font-size:.7rem">No data yet</span>'}</div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">ATTEMPTS BY CATEGORY</div>
+      <div class="bar-chart-css">${attH||'<span style="color:var(--muted);font-size:.7rem">No data yet</span>'}</div>
+    </div>`;
+}
+
+function confetti(){
+  const cs=['#00d4ff','#ff6b35','#7c3aed','#00ff9d','#ffd700','#ff3366'];
+  for(let i=0;i<70;i++) setTimeout(()=>{
+    const el=document.createElement('div');
+    el.className='confetti-piece';
+    el.style.cssText=`left:${Math.random()*100}vw;background:${cs[Math.floor(Math.random()*cs.length)]};animation-duration:${1.5+Math.random()*2}s;transform:rotate(${Math.random()*360}deg);border-radius:${Math.random()>.5?'50%':'2px'}`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),4000);
+  },i*35);
+}
+
+init();
+</script>
+</body>
+</html>
